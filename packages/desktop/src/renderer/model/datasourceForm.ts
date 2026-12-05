@@ -61,6 +61,7 @@ export interface FormDraft {
   /** Manage Shown Topics' and Manage Shown Indices' choices, kept the same way. */
   readonly shownTopics: readonly string[] | undefined;
   readonly shownIndices: readonly string[] | undefined;
+  readonly shownDatabases: readonly string[] | undefined;
   /** The product picked in New Data Source or last reported by the server; the form does not edit it. */
   readonly brand: string | undefined;
   readonly ephemeral: boolean;
@@ -241,6 +242,7 @@ export function draftFromView(view: DatasourceView, plugin: PluginInfo | undefin
     shownNamespaces: view.shownNamespaces,
     shownTopics: view.shownTopics,
     shownIndices: view.shownIndices,
+    shownDatabases: view.shownDatabases,
     brand: view.brand,
     ephemeral: view.ephemeral,
     dirty: false,
@@ -287,6 +289,7 @@ export function newDraft(
     shownNamespaces: undefined,
     shownTopics: undefined,
     shownIndices: undefined,
+    shownDatabases: undefined,
     brand: brand?.id,
     ephemeral: false,
     dirty: true,
@@ -447,6 +450,7 @@ export function toSaveRequest(draft: FormDraft, plugin: PluginInfo | undefined):
       ...(draft.shownNamespaces === undefined ? {} : { shownNamespaces: draft.shownNamespaces }),
       ...(draft.shownTopics === undefined ? {} : { shownTopics: draft.shownTopics }),
       ...(draft.shownIndices === undefined ? {} : { shownIndices: draft.shownIndices }),
+      ...(draft.shownDatabases === undefined ? {} : { shownDatabases: draft.shownDatabases }),
       ...(draft.brand === undefined ? {} : { brand: draft.brand }),
     },
     secrets: Object.fromEntries(Object.entries(draft.secrets).filter(([key]) => kept(key))),

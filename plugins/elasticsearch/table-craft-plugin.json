@@ -2,7 +2,7 @@
   "id": "elasticsearch",
   "name": "Elasticsearch",
   "version": "0.0.0",
-  "apiVersion": "2.4.0",
+  "apiVersion": "2.5.0",
   "entry": "index.js",
   "capabilities": ["commands", "searchIndices", "nodes", "serverInfo", "cancel", "keepAlive"],
   "highlight": "elasticsearch",

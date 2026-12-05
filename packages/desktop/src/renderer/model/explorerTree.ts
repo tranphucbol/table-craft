@@ -598,6 +598,31 @@ function datasourceRows(builder: Builder, node: DatasourceNode, depth: number): 
       false,
     );
   }
+  for (const child of node.databases ?? []) {
+    if (child.databaseSource === undefined) continue;
+    const { database } = child.databaseSource;
+    if (catalog.namespaces?.some((namespace) => namespace.path.length === 1 && namespace.name === database)) continue;
+    const childCatalog = builder.input.catalogs[child.id] ?? EMPTY_CATALOG;
+    if (childCatalog.namespaces !== null) {
+      namespaceRows(builder, child.id, childCatalog, childCatalog.namespaces, null, depth + 1);
+    } else {
+      const namespace: Namespace = {
+        path: [database],
+        name: database,
+        kind: "database",
+        system: false,
+        current: false,
+      };
+      push(
+        builder,
+        { kind: "namespace", datasourceId: child.id, path: namespace.path, namespace, state: null },
+        depth + 1,
+        namespaceKey(child.id, namespace.path),
+        database,
+        true,
+      );
+    }
+  }
 }
 
 function treeRows(builder: Builder, nodes: readonly TreeNode[], depth: number): void {

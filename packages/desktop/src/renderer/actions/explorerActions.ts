@@ -147,7 +147,14 @@ export const EXPLORER_ACTIONS: readonly AnyAction[] = [
         await useKeys.getState().synchronize(context.datasource.view.id);
         return;
       }
-      await useCatalog.getState().synchronize(context.datasource.view.id, synchronizeTarget(context));
+      const datasourceId = context.datasource.view.id;
+      const target = synchronizeTarget(context);
+      await useCatalog.getState().synchronize(datasourceId, target);
+      const { selection } = context;
+      const datasourceSelected = selection?.kind === "datasource" && selection.id === datasourceId;
+      if (datasourceSelected && context.datasource.capabilities.includes("databases")) {
+        await useDatasources.getState().discoverDatabases(datasourceId);
+      }
     },
   }),
   defineAction({

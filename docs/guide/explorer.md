@@ -20,6 +20,11 @@ Typing in the tree starts speed search, `F1` shows Quick Documentation for the s
 On a server with many databases, **Manage Shown Schemas…** on a data source picks which databases or
 schemas the tree lists, as DataGrip does. The data source then shows how many of them it lists, such
 as `3 of 40`. Ones created later stay hidden until you pick them, unless **All schemas** is on.
+
+On PostgreSQL the same dialog also lists the other databases you can connect to. Pick one to show
+it under the data source, with its own session and the data source's credentials and settings; it
+is not saved as a connection of its own. **Synchronize** on the data source finds databases created
+since, and they stay hidden until you pick them, even after **All databases and schemas**.
 Kafka and Elasticsearch data sources have **Manage Shown Topics…** and **Manage Shown Indices…**
 instead.
 

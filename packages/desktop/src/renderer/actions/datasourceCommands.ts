@@ -173,6 +173,34 @@ export async function setShownNamespaces(
   return saveShown(view, "shownNamespaces", shownNamespaces, "Could not save the shown schemas");
 }
 
+/** Saves both lists of a datasource with discovered databases; undefined clears the field, which lists all. */
+export async function setShownNamespacesAndDatabases(
+  view: DatasourceView,
+  shownNamespaces: readonly string[] | undefined,
+  shownDatabases: readonly string[] | undefined,
+): Promise<boolean> {
+  const {
+    storedSecrets: _stored,
+    ephemeral: _ephemeral,
+    databaseSource: _source,
+    shownNamespaces: _namespaces,
+    shownDatabases: _databases,
+    ...datasource
+  } = view;
+  const saved = await settle(
+    "Could not save the shown databases and schemas",
+    bridge().saveDatasource({
+      datasource: {
+        ...datasource,
+        ...(shownNamespaces === undefined ? {} : { shownNamespaces }),
+        ...(shownDatabases === undefined ? {} : { shownDatabases }),
+      },
+      secrets: {},
+    }),
+  );
+  return saved !== null;
+}
+
 /** Saves which topics a stream datasource's tree lists, as `setShownNamespaces` does namespaces. */
 export async function setShownTopics(
   view: DatasourceView,

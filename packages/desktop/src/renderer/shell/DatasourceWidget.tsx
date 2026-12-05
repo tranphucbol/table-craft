@@ -1,5 +1,5 @@
 import * as Primitive from "@radix-ui/react-popover";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { DatasourceView } from "@table-craft/desktop/preload/bridge.js";
 import { ACTION_IDS } from "@table-craft/desktop/renderer/actions/appActions.js";
 import { invoke } from "@table-craft/desktop/renderer/actions/index.js";
@@ -87,7 +87,11 @@ export function DatasourceWidget() {
   const datasourceId = useActiveDatasourceId();
   const active = useDatasources((state) => datasourceById(state, datasourceId));
   const status = useDatasources((state) => connectionOf(state, datasourceId ?? "").status);
-  const datasources = useDatasources((state) => state.datasources);
+  const allDatasources = useDatasources((state) => state.datasources);
+  const datasources = useMemo(
+    () => allDatasources.filter((datasource) => datasource.databaseSource === undefined),
+    [allDatasources],
+  );
   const close = () => setOpen(false);
   return (
     <Primitive.Root open={open} onOpenChange={setOpen}>

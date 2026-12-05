@@ -158,6 +158,7 @@ const DATASOURCE_MENU = [
   OBJECT_ACTION_IDS.newDatabase,
   KEY_ACTION_IDS.goTo,
   ACTION_IDS.manageShownSchemas,
+  ACTION_IDS.discoverDatabases,
   TOPIC_ACTION_IDS.manageShown,
   INDEX_ACTION_IDS.manageShown,
   null,

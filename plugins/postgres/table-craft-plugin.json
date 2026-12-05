@@ -2,7 +2,7 @@
   "id": "postgres",
   "name": "PostgreSQL",
   "version": "0.0.0",
-  "apiVersion": "2.4.0",
+  "apiVersion": "2.5.0",
   "entry": "index.js",
   "capabilities": [
     "sql",
@@ -21,7 +21,8 @@
     "routineCall",
     "serverTimeout",
     "savepoints",
-    "rowLimit"
+    "rowLimit",
+    "databases"
   ],
   "highlight": "postgresql",
   "brands": [{ "id": "postgresql", "name": "PostgreSQL" }],

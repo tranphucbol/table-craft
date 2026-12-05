@@ -4,6 +4,7 @@ import type { DatasourceView } from "@table-craft/desktop/preload/bridge.js";
 import type { EngineError } from "@table-craft/desktop/engine/protocol.js";
 import {
   setShownIndices,
+  setShownNamespacesAndDatabases,
   setShownNamespaces,
   setShownTopics,
 } from "@table-craft/desktop/renderer/actions/datasourceCommands.js";
@@ -17,6 +18,7 @@ import {
 import { EMPTY_CATALOG, topLevelNamespaces } from "@table-craft/desktop/renderer/model/explorerTree.js";
 import { EMPTY_INDICES } from "@table-craft/desktop/renderer/model/indexTree.js";
 import { shownIndexEntries, type ShownIndexEntry } from "@table-craft/desktop/renderer/model/shownIndices.js";
+import { initialShown, splitShown } from "@table-craft/desktop/renderer/model/shownDatabases.js";
 import {
   matchingNamespaces,
   matchPositions,
@@ -27,7 +29,7 @@ import {
 import { EMPTY_STREAMS } from "@table-craft/desktop/renderer/model/streamTree.js";
 import { Highlighted } from "@table-craft/desktop/renderer/panes/explorerLabels.js";
 import { useCatalog } from "@table-craft/desktop/renderer/state/catalog.js";
-import { useDatasources } from "@table-craft/desktop/renderer/state/datasources.js";
+import { capabilitiesOf, useDatasources } from "@table-craft/desktop/renderer/state/datasources.js";
 import { useIndices } from "@table-craft/desktop/renderer/state/indices.js";
 import { useManageShownSchemasDialog } from "@table-craft/desktop/renderer/state/manageShownSchemasDialog.js";
 import { useStreams } from "@table-craft/desktop/renderer/state/streams.js";
@@ -46,6 +48,7 @@ import {
 import { steppedIndex } from "@table-craft/desktop/renderer/ui/ListPicker.js";
 
 const SEARCH_FIELD_ID = "manage-shown-schemas-search";
+const NO_DATABASES: readonly string[] = [];
 const ROW_CHECKBOX = "input[type=checkbox]:not(:disabled)";
 const BADGE_CLASS = "shrink-0 rounded bg-raised px-1 text-ink-muted";
 
@@ -321,39 +324,67 @@ function Editor({ list: spec }: { readonly list: ShownList }) {
 
 function SchemasEditor({ view }: { readonly view: DatasourceView }) {
   const catalog = useCatalog((state) => state.catalogs[view.id] ?? EMPTY_CATALOG);
+  const hasDatabaseDiscovery = useDatasources((state) =>
+    capabilitiesOf(state.plugins, view.pluginId).includes("databases"),
+  );
+  const databaseNames = useDatasources(
+    (state) => state.databaseNames.find((item) => item.sourceId === view.id)?.names ?? NO_DATABASES,
+  );
 
   useEffect(() => {
     const current = useCatalog.getState().catalogs[view.id] ?? EMPTY_CATALOG;
     if (current.namespaces === null && !current.loading) void useCatalog.getState().synchronize(view.id, null);
   }, [view.id]);
 
+  useEffect(() => {
+    if (hasDatabaseDiscovery) void useDatasources.getState().discoverDatabases(view.id);
+  }, [hasDatabaseDiscovery, view.id]);
+
   const namespaces = useMemo(
     () => (catalog.namespaces === null ? [] : topLevelNamespaces(catalog.namespaces)),
     [catalog.namespaces],
   );
   const items = useMemo(
-    () =>
-      namespaces.map((namespace): ShownItem => ({
+    () => [
+      ...namespaces.map((namespace): ShownItem => ({
         name: namespace.name,
         glyph: namespace.kind === "database" ? "database" : "schema",
         badges: [...(namespace.current ? ["current"] : []), ...(namespace.system ? ["system"] : [])],
       })),
-    [namespaces],
+      ...databaseNames
+        .filter((name) => !namespaces.some((namespace) => namespace.name === name))
+        .map((name): ShownItem => ({ name, glyph: "database", badges: [] })),
+    ],
+    [databaseNames, namespaces],
   );
+  const noun = hasDatabaseDiscovery ? "databases and schemas" : namespaceNoun(namespaces);
+  const allLabel = hasDatabaseDiscovery ? "All databases and schemas" : "All schemas";
+  const lists = useMemo(
+    () => ({ namespaces: namespaces.map((namespace) => namespace.name), databases: databaseNames }),
+    [databaseNames, namespaces],
+  );
+  const initial = hasDatabaseDiscovery
+    ? initialShown(view.shownNamespaces, view.shownDatabases, lists)
+    : view.shownNamespaces;
+  async function save(names: readonly string[] | undefined): Promise<boolean> {
+    if (!hasDatabaseDiscovery) return setShownNamespaces(view, names);
+    const { shownNamespaces, shownDatabases } = splitShown(names, lists, view.shownDatabases);
+    return setShownNamespacesAndDatabases(view, shownNamespaces, shownDatabases);
+  }
   return (
     <Editor
       list={{
         title: `Manage Shown Schemas — ${view.name}`,
         dialog: "Manage Shown Schemas",
-        noun: namespaceNoun(namespaces),
-        allLabel: "All schemas",
-        searchLabel: "Search schemas",
-        listLabel: "Schemas",
+        noun,
+        allLabel,
+        searchLabel: hasDatabaseDiscovery ? "Search databases and schemas" : "Search schemas",
+        listLabel: hasDatabaseDiscovery ? "Databases and schemas" : "Schemas",
         items,
         loading: catalog.namespaces === null && catalog.error === null,
         error: catalog.error,
-        initial: view.shownNamespaces,
-        save: (names) => setShownNamespaces(view, names),
+        initial,
+        save,
       }}
     />
   );
