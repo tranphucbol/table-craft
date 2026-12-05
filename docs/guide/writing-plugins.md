@@ -92,7 +92,7 @@ left out:
   "id": "postgres",
   "name": "PostgreSQL",
   "version": "0.0.0",
-  "apiVersion": "2.4.0",
+  "apiVersion": "2.5.0",
   "entry": "index.js",
   "capabilities": [
     "sql",
@@ -111,7 +111,8 @@ left out:
     "routineCall",
     "serverTimeout",
     "savepoints",
-    "rowLimit"
+    "rowLimit",
+    "databases"
   ],
   "highlight": "postgresql",
   "brands": [{ "id": "postgresql", "name": "PostgreSQL" }],
@@ -202,7 +203,7 @@ registry, instead of npm. To publish it there:
      "version": "1.0.0",
      "type": "module",
      "main": "index.js",
-     "tableCraft": { "id": "example", "apiVersion": "2.4.0" }
+     "tableCraft": { "id": "example", "apiVersion": "2.5.0" }
    }
    ```
 

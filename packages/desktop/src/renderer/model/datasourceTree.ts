@@ -12,6 +12,8 @@ export interface FolderNode {
 export interface DatasourceNode {
   readonly kind: "datasource";
   readonly datasource: DatasourceView;
+  /** The databases picked under it, each its own session (decision 177). */
+  readonly databases?: readonly DatasourceView[];
 }
 
 export type TreeNode = FolderNode | DatasourceNode;
@@ -41,14 +43,18 @@ function ensure(root: MutableFolder, path: string): MutableFolder {
   return current;
 }
 
-function freeze(node: MutableFolder): readonly TreeNode[] {
+function freeze(node: MutableFolder, databases: ReadonlyMap<string, readonly DatasourceView[]>): readonly TreeNode[] {
   const folders = [...node.folders.values()].map((child): FolderNode => ({
     kind: "folder",
     path: child.path,
     name: child.name,
-    children: freeze(child),
+    children: freeze(child, databases),
   }));
-  const datasources = node.datasources.map((datasource): DatasourceNode => ({ kind: "datasource", datasource }));
+  const datasources = node.datasources.map((datasource): DatasourceNode => ({
+    kind: "datasource",
+    datasource,
+    databases: databases.get(datasource.id) ?? [],
+  }));
   return [...folders, ...datasources];
 }
 
@@ -61,12 +67,17 @@ export function buildTree(
   folders: readonly string[] = [],
 ): readonly TreeNode[] {
   const root = folder("", "");
+  const databases = new Map<string, DatasourceView[]>();
   for (const path of folders) ensure(root, path);
   for (const datasource of datasources) {
-    if (datasource.databaseSource !== undefined) continue;
-    (datasource.folder === null ? root : ensure(root, datasource.folder)).datasources.push(datasource);
+    const { databaseSource } = datasource;
+    if (databaseSource === undefined) {
+      (datasource.folder === null ? root : ensure(root, datasource.folder)).datasources.push(datasource);
+    } else {
+      databases.set(databaseSource.sourceId, [...(databases.get(databaseSource.sourceId) ?? []), datasource]);
+    }
   }
-  return freeze(root);
+  return freeze(root, databases);
 }
 
 export interface VisibleRow {

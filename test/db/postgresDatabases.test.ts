@@ -45,7 +45,7 @@ describe.runIf(databaseEnabled("postgres"))("PostgreSQL database isolation", () 
       await run(admin, `REVOKE CONNECT ON DATABASE ${quote(denied)} FROM PUBLIC`);
       const reader = await postgres.connect({ ...POSTGRES_CONFIG, user: role, password }, { readOnly: true });
       try {
-        const databases = await reader.services.databases!.list();
+        const databases = await reader.services.databases.list();
         expect(databases).toEqual(expect.arrayContaining([a, b]));
         expect(databases).not.toContain(denied);
         expect(databases).not.toContain("template0");

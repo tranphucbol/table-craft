@@ -187,7 +187,6 @@ export interface ExplorerRow {
 
 export interface ExplorerInput {
   readonly tree: readonly TreeNode[];
-  readonly discoveredDatabases?: readonly DatasourceView[];
   readonly catalogs: Readonly<Record<string, DatasourceCatalog>>;
   /** Expanded datasource and catalog node keys; everything below a datasource starts collapsed. */
   readonly expanded: ReadonlySet<string>;
@@ -599,11 +598,10 @@ function datasourceRows(builder: Builder, node: DatasourceNode, depth: number): 
       false,
     );
   }
-  for (const child of builder.input.discoveredDatabases ?? []) {
-    if (child.databaseSource?.sourceId !== datasource.id) continue;
-    const database = child.config["database"];
-    if (typeof database !== "string") continue;
-    if (datasource.shownNamespaces !== undefined && !datasource.shownNamespaces.includes(database)) continue;
+  for (const child of node.databases ?? []) {
+    if (child.databaseSource === undefined) continue;
+    const { database } = child.databaseSource;
+    if (catalog.namespaces?.some((namespace) => namespace.path.length === 1 && namespace.name === database)) continue;
     const childCatalog = builder.input.catalogs[child.id] ?? EMPTY_CATALOG;
     if (childCatalog.namespaces !== null) {
       namespaceRows(builder, child.id, childCatalog, childCatalog.namespaces, null, depth + 1);

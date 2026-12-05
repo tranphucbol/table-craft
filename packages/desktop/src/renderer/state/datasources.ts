@@ -441,10 +441,8 @@ export function createDatasourcesStore(dependencies: DatasourcesDependencies) {
       },
 
       async disconnect(id) {
-        if (find(id).databaseSource === undefined) {
-          const children = get().datasources.filter((datasource) => datasource.databaseSource?.sourceId === id);
-          for (const child of children) await get().disconnect(child.id);
-        }
+        const children = get().datasources.filter((datasource) => datasource.databaseSource?.sourceId === id);
+        await Promise.all(children.map((child) => get().disconnect(child.id)));
         const wasLive = clients.has(id) && !languageOnly.has(id);
         detach(id, null);
         if (wasLive || get().connections[id]?.status === "connected") {

@@ -131,9 +131,13 @@ const isSaved = (context: ActionContext) => context.datasource !== null && !cont
 const hasUrl = (context: ActionContext) =>
   isSaved(context) &&
   (pluginOf(useDatasources.getState().plugins, context.datasource?.view.pluginId ?? "")?.url ?? null) !== null;
-/** Saved, and its plugin lists namespaces for the tree (decision 007). */
+/** A discovered database's settings belong to its source connection (decision 177). */
+const settingsOwnerOf = (context: ActionContext): string | null =>
+  context.datasource?.view.databaseSource?.sourceId ?? context.datasource?.view.id ?? null;
+/** Saved, or a discovered database of a saved one, and its plugin lists namespaces for the tree (decision 007). */
 const listsNamespaces = (context: ActionContext) =>
-  isSaved(context) && context.datasource?.capabilities.includes("schemaTree") === true;
+  (isSaved(context) || context.datasource?.view.databaseSource !== undefined) &&
+  context.datasource?.capabilities.includes("schemaTree") === true;
 const isLive = (context: ActionContext) =>
   context.datasource?.connection.status === "connected" || context.datasource?.connection.status === "connecting";
 
@@ -551,7 +555,7 @@ export const APP_ACTIONS: readonly AnyAction[] = [
     category: "Database",
     icon: "properties",
     shortcut: "Mod+;",
-    run: (context) => useDataSourcesDialog.getState().show({ kind: "edit", id: context.datasource?.view.id ?? null }),
+    run: (context) => useDataSourcesDialog.getState().show({ kind: "edit", id: settingsOwnerOf(context) }),
   }),
   defineAction({
     id: ACTION_IDS.duplicateDatasource,
@@ -562,9 +566,8 @@ export const APP_ACTIONS: readonly AnyAction[] = [
     shortcutRegion: "database",
     when: hasDatasource,
     run: (context) => {
-      if (context.datasource !== null) {
-        useDataSourcesDialog.getState().show({ kind: "duplicate", id: context.datasource.view.id });
-      }
+      const id = settingsOwnerOf(context);
+      if (id !== null) useDataSourcesDialog.getState().show({ kind: "duplicate", id });
     },
   }),
   defineAction({
@@ -620,10 +623,11 @@ export const APP_ACTIONS: readonly AnyAction[] = [
     icon: "synchronize",
     when: (context) => context.datasource?.capabilities.includes("databases") === true,
     run: async (context) => {
-      if (context.datasource === null) return;
+      const id = settingsOwnerOf(context);
+      if (id === null) return;
       await useDatasources
         .getState()
-        .discoverDatabases(context.datasource.view.id)
+        .discoverDatabases(id)
         .catch(() => undefined);
     },
   }),
@@ -691,7 +695,8 @@ export const APP_ACTIONS: readonly AnyAction[] = [
     category: "Database",
     when: listsNamespaces,
     run: (context) => {
-      if (context.datasource !== null) useManageShownSchemasDialog.getState().show(context.datasource.view.id);
+      const id = settingsOwnerOf(context);
+      if (id !== null) useManageShownSchemasDialog.getState().show(id);
     },
   }),
 ];

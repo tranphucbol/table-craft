@@ -7,7 +7,8 @@ Status: Accepted
 A plugin that can enumerate connectable databases declares the `databases` capability and provides a
 required `session.services.databases` service. The service returns names for a picker; it does not
 create saved data sources. A user-selected database appears as a session-only sibling under its
-source connection, with a stable id derived from the source id and database name. The sibling uses
+source connection, with a stable id hashed from the source id and database name, so it stays a valid
+console file name. The sibling uses
 the source's connection settings and credentials. Database selection is stored separately from
 schema visibility, and newly discovered databases stay hidden until selected.
 
@@ -24,6 +25,9 @@ own engine session.
 
 The datasource list returns saved connections, selected database siblings and picker names in
 separate fields. The renderer uses explicit `databaseSource` metadata instead of reading plugin
-configuration keys. Removing a database from the server or changing its source settings stops the
-sibling engine and removes its saved console and history files. Plugins without the capability do
-not connect when the picker opens.
+configuration keys. Changing the source's connection settings stops its siblings, which reconnect
+with the new settings and keep their consoles and history. A database dropped from the server, a
+deleted source, or a source moved to a plugin without the capability removes the sibling with its
+console and history files. Choosing every database in the picker selects the ones known then; one
+created later still waits to be picked. Plugins without the capability do not connect when the
+picker opens.

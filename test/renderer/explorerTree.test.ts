@@ -30,7 +30,7 @@ function row(rows: readonly ExplorerRow[], label: string): ExplorerRow | undefin
 }
 
 describe("explorer tree", () => {
-  it("shows selected PostgreSQL databases beneath one datasource", () => {
+  it("givenPickedDatabase_whenTreeBuilt_thenItIsANamespaceRowOfItsSourceWithItsOwnId", () => {
     const sibling = view({
       id: "other",
       name: "pg / other",
@@ -40,7 +40,6 @@ describe("explorer tree", () => {
     const source = view({ id: "pg", name: "pg", shownNamespaces: ["other"] });
     const rows = explorerRows({
       tree: buildTree([source, sibling]),
-      discoveredDatabases: [source, sibling],
       catalogs: { pg: LOADED_PG },
       expanded: expanded(),
       collapsedFolders: new Set(),
@@ -48,6 +47,7 @@ describe("explorer tree", () => {
       canExpand: () => true,
     });
     expect(outline(rows)).toEqual(["0 pg", "1 other"]);
+    expect(rows.filter((row) => row.node.kind === "datasource")).toHaveLength(1);
     expect(rows[1]?.node).toMatchObject({ kind: "namespace", datasourceId: "other", path: ["other"] });
   });
   it("givenSystemSchemasHidden_whenTreeBuilt_thenSystemNamespacesAreAbsent", () => {

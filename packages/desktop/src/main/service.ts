@@ -296,10 +296,7 @@ export async function createDatasourceService<Target>(
 
   function list(): DatasourceList {
     const views = datasources.map((datasource) => view(datasource, false));
-    const listed = [
-      ...(ephemeral === null ? [] : [view(ephemeral, true)]),
-      ...views,
-    ];
+    const listed = [...(ephemeral === null ? [] : [view(ephemeral, true)]), ...views];
     return {
       datasources: listed,
       discoveredDatabases: [...databases.entries].map(([id]) => view(find(id), true)),
@@ -357,15 +354,15 @@ export async function createDatasourceService<Target>(
     const source = find(sourceId);
     const field = databaseField(source);
     const selected = new Set(source.shownDatabases ?? []);
-    const added = await databases.synchronize(sourceId, names, selected, field, () =>
-      new DatasourceError("Invalid database name.", "Refresh the database list."),
+    const registered = await databases.synchronize(
+      sourceId,
+      names,
+      selected,
+      field,
+      () => new DatasourceError("Invalid database name.", "Refresh the database list."),
     );
     changed();
-    return added;
-  }
-
-  async function discardDiscoveredDatabases(sourceId: string): Promise<void> {
-    await databases.discardSource(sourceId);
+    return registered;
   }
 
   function find(id: string): Datasource {
@@ -525,15 +522,17 @@ export async function createDatasourceService<Target>(
     for (const key of Object.keys(previous?.secretModes ?? {})) {
       if (modes[key] === undefined) await secrets.clear(id, key);
     }
-    if (connectionChanged) await discardDiscoveredDatabases(id);
     // A new datasource, or one given another folder in the dialog, goes last in its folder.
     datasources =
       previous !== undefined && previous.folder === next.folder
         ? datasources.map((d) => (d.id === id ? next : d))
         : [...datasources.filter((d) => d.id !== id), next];
     await write();
-    if (connectionChanged) databases.names.delete(id);
-    else if (shownChanged && databases.names.has(id)) await addDatabases(id, databases.names.get(id) ?? []);
+    if (connectionChanged) {
+      const keepsSiblings = previous.pluginId === next.pluginId && plugin.capabilities.includes("databases");
+      await (keepsSiblings ? databases.disconnectSource(id) : databases.discardSource(id));
+    }
+    if (shownChanged && databases.names.has(id)) await addDatabases(id, databases.names.get(id) ?? []);
     changed();
     return view(next, false);
   }
@@ -606,9 +605,7 @@ export async function createDatasourceService<Target>(
     }
     for (const id of request.ids) {
       unconfirmed.delete(id);
-      await discardDiscoveredDatabases(id);
-      databases.names.delete(id);
-      await hosts.stop(id);
+      await Promise.all([hosts.stop(id), databases.discardSource(id)]);
       await secrets.clearAll(id);
     }
     const ids = new Set(request.ids);
@@ -866,8 +863,7 @@ export async function createDatasourceService<Target>(
 
   async function disconnect(datasourceId: string): Promise<void> {
     unconfirmed.delete(datasourceId);
-    await databases.disconnectSource(datasourceId);
-    await hosts.stop(datasourceId);
+    await Promise.all([hosts.stop(datasourceId), databases.disconnectSource(datasourceId)]);
   }
 
   async function setAgentAccess(datasourceId: string, access: AgentAccess): Promise<void> {

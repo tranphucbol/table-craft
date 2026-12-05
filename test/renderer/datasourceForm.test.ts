@@ -209,6 +209,19 @@ describe("datasource form", () => {
     );
   });
 
+  it("givenShownDatabases_whenEditedAndSaved_thenKeptAndCopiedByDuplicate", () => {
+    const picked = view({ ...SAVED, shownDatabases: ["analytics", "billing"] });
+
+    const request = toSaveRequest(draftFromView(picked, POSTGRES_PLUGIN), POSTGRES_PLUGIN);
+    const copy = toSaveRequest(duplicateDraft("new-0", picked, POSTGRES_PLUGIN, [], "forever"), POSTGRES_PLUGIN);
+
+    expect(request.datasource.shownDatabases).toEqual(["analytics", "billing"]);
+    expect(copy.datasource.shownDatabases).toEqual(["analytics", "billing"]);
+    expect(toSaveRequest(draftFromView(SAVED, POSTGRES_PLUGIN), POSTGRES_PLUGIN).datasource).not.toHaveProperty(
+      "shownDatabases",
+    );
+  });
+
   it("givenNoShownNamespaces_whenSaveRequestBuilt_thenKeyAbsent", () => {
     expect(toSaveRequest(draftFromView(SAVED, POSTGRES_PLUGIN), POSTGRES_PLUGIN).datasource).not.toHaveProperty(
       "shownNamespaces",

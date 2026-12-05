@@ -121,6 +121,19 @@ async function disconnected(dependencies: ReturnType<typeof fakeHostDependencies
   await stopping;
 }
 
+/** Runs work that stops engines at points it reaches asynchronously, letting each shutdown grace run out. */
+async function stoppingDuring<T>(dependencies: ReturnType<typeof fakeHostDependencies>, work: Promise<T>): Promise<T> {
+  let settled = false;
+  const tracked = work.finally(() => {
+    settled = true;
+  });
+  while (!settled) {
+    dependencies.elapse();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  return tracked;
+}
+
 function bootedConfig(dependencies: ReturnType<typeof fakeHostDependencies>, index = 0): unknown {
   return (dependencies.forked[index]?.posted[0] as { datasource?: unknown } | undefined)?.datasource;
 }
@@ -169,7 +182,9 @@ describe("datasource service", () => {
         config: { database: 'other "database', password: SECRET },
       });
       expect(JSON.stringify(app.list())).not.toContain(SECRET);
-      expect(await files.readText(join(DIRECTORY, DATASOURCES_FILE))).not.toContain("other");
+      const saved = await files.readText(join(DIRECTORY, DATASOURCES_FILE));
+      expect(saved).not.toContain(first[0]!);
+      expect(saved).not.toContain("databaseSource");
     });
 
     it.each(["forever", "untilRestart"] as const)(
@@ -215,29 +230,46 @@ describe("datasource service", () => {
     });
 
     it.each([
-      { change: "user", draft: { ...PG_DRAFT, config: { ...PG_DRAFT.config, user: "other-user" } } },
-      { change: "read-only", draft: { ...PG_DRAFT, readOnly: true } },
-    ])("givenDiscoveredDatabase_whenSource$changeChanges_thenRebuildsChild", async ({ draft }) => {
-      const { service: app } = await service();
-      const source = await app.save(saving({ ...PG_DRAFT, shownDatabases: ["other"] }, SECRET));
-      const [before] = await app.addDatabases(source.id, ["other"]);
-      await app.save(saving({ ...draft, id: source.id }, SECRET));
-      expect(app.list().datasources.map((item) => item.id)).toEqual([source.id]);
-      const [after] = await app.addDatabases(source.id, ["other"]);
-      expect(after).toBe(before);
-      expect(app.list().discoveredDatabases.find((item) => item.id === after)).toMatchObject({
-        databaseSource: { sourceId: source.id, database: "other" },
-        readOnly: draft.readOnly ?? false,
-        config: { user: draft.config.user },
-      });
-    });
+      ["User", { ...PG_DRAFT, config: { ...PG_DRAFT.config, user: "other-user" } }],
+      ["ReadOnly", { ...PG_DRAFT, readOnly: true }],
+    ] as const)(
+      "givenDiscoveredDatabase_whenSource%sChanges_thenRebuildsChildAndKeepsItsConsoles",
+      async (_change, draft) => {
+        const { service: app, dependencies, files } = await service();
+        const source = await app.save(saving({ ...PG_DRAFT, shownDatabases: ["other"] }, SECRET));
+        const [id] = await app.addDatabases(source.id, ["other"]);
+        await app.connect(id!, {}, WINDOW);
+        const consoles = createConsoleFiles({ directory: DIRECTORY, files });
+        await consoles.write(id!, "console", "SELECT 1");
+        await stoppingDuring(
+          dependencies,
+          app.save(saving({ ...draft, id: source.id, shownDatabases: ["other"] }, SECRET)),
+        );
+        expect(dependencies.forked.at(-1)?.killed).toBe(true);
+        expect(app.list().datasources.map((item) => item.id)).toEqual([source.id]);
+        expect(app.list().discoveredDatabases.find((item) => item.id === id)).toMatchObject({
+          databaseSource: { sourceId: source.id, database: "other" },
+          readOnly: draft.readOnly ?? false,
+          config: { user: draft.config.user },
+        });
+        expect(await consoles.list(id!)).not.toEqual([]);
+        await app.connect(id!, {}, WINDOW);
+        expect(bootedConfig(dependencies, dependencies.forked.length - 1)).toMatchObject({
+          readOnly: draft.readOnly ?? false,
+          config: { database: "other", user: draft.config.user },
+        });
+      },
+    );
 
     it("givenRunningChild_whenShownDatabasesChange_thenKeepsItsConnection", async () => {
-      const { service: app } = await service();
+      const { service: app, dependencies } = await service();
       const source = await app.save(saving({ ...PG_DRAFT, shownDatabases: ["other"] }, SECRET));
       const [id] = await app.addDatabases(source.id, ["other"]);
       await app.connect(id!, {}, WINDOW);
-      const updated = await app.save(saving({ ...PG_DRAFT, id: source.id, shownNamespaces: ["table_craft"] }));
+      const updated = await app.save(
+        saving({ ...PG_DRAFT, id: source.id, shownNamespaces: ["table_craft"], shownDatabases: ["other"] }),
+      );
+      expect(dependencies.forked.at(-1)?.killed).toBe(false);
       expect(updated.shownNamespaces).toEqual(["table_craft"]);
       expect(app.list().discoveredDatabases.find((item) => item.id === id)).toMatchObject({
         databaseSource: { sourceId: source.id, database: "other" },
@@ -245,31 +277,39 @@ describe("datasource service", () => {
       expect(await app.addDatabases(source.id, ["other"])).toEqual([id]);
     });
 
-    it("givenRunningChild_whenSourceChangedOrDeleted_thenStopsAndRemovesTheSibling", async () => {
-      const { service: app, dependencies } = await service();
+    it("givenRunningChild_whenSourceDeleted_thenStopsAndRemovesTheSiblingAndItsConsoles", async () => {
+      const { service: app, dependencies, files } = await service();
       const source = await app.save(saving({ ...PG_DRAFT, shownDatabases: ["other"] }, SECRET));
       const [id] = await app.addDatabases(source.id, ["other"]);
       await app.connect(id!, {}, WINDOW);
-      await app.save(saving({ ...PG_DRAFT, id: source.id, shownDatabases: ["other"], config: { ...PG_DRAFT.config, host: "new-host" } }));
-      expect(app.list().discoveredDatabases).toEqual([]);
-      expect(dependencies.forked.at(-1)?.killed).toBe(true);
-      await app.delete({ ids: [source.id], folders: ["Docker/Main"] });
+      const consoles = createConsoleFiles({ directory: DIRECTORY, files });
+      await consoles.write(id!, "console", "SELECT 1");
+      await stoppingDuring(dependencies, app.delete({ ids: [source.id], folders: ["Docker/Main"] }));
       expect(app.list().datasources).toEqual([]);
+      expect(app.list().discoveredDatabases).toEqual([]);
+      expect(app.list().databaseNames).toEqual([]);
+      expect(await consoles.list(id!)).toEqual([]);
+      expect(dependencies.forked.at(-1)?.killed).toBe(true);
     });
 
-    it("givenDroppedDatabases_whenRefreshed_thenRemovesOnlyDisconnectedChildren", async () => {
-      const { service: app, dependencies } = await service();
+    it("givenDroppedDatabases_whenRefreshed_thenStopsAndRemovesEverySibling", async () => {
+      const { service: app, dependencies, files } = await service();
       const source = await app.save(saving({ ...PG_DRAFT, shownDatabases: ["live", "dormant"] }, SECRET));
       const [live, dormant] = await app.addDatabases(source.id, ["live", "dormant"]);
       await app.connect(live!, {}, WINDOW);
-      await app.addDatabases(source.id, []);
+      const consoles = createConsoleFiles({ directory: DIRECTORY, files });
+      await consoles.write(dormant!, "console", "SELECT 1");
+      await stoppingDuring(dependencies, app.addDatabases(source.id, []));
       expect(app.list().discoveredDatabases).toEqual([]);
+      expect(await consoles.list(dormant!)).toEqual([]);
       expect(dependencies.forked.at(-1)?.killed).toBe(true);
     });
 
     it("givenPromptedSiblingPassword_whenConfirmed_thenStoresOnlyUnderOriginalSource", async () => {
       const { service: app } = await service();
-      const source = await app.save(saving({ ...PG_DRAFT, shownDatabases: ["other"], secretModes: { password: "untilRestart" } }));
+      const source = await app.save(
+        saving({ ...PG_DRAFT, shownDatabases: ["other"], secretModes: { password: "untilRestart" } }),
+      );
       const [id] = await app.addDatabases(source.id, ["other"]);
       await app.connect(id!, { password: SECRET }, WINDOW);
       await app.rememberServer(id!, seenAt(SEEN_AT));
@@ -279,7 +319,9 @@ describe("datasource service", () => {
 
     it("givenNeverPassword_whenSiblingConnects_thenPromptsAndDoesNotFallBackToSourceDatabase", async () => {
       const { service: app, dependencies } = await service();
-      const source = await app.save(saving({ ...PG_DRAFT, shownDatabases: ["other"], secretModes: { password: "never" }, readOnly: true }));
+      const source = await app.save(
+        saving({ ...PG_DRAFT, shownDatabases: ["other"], secretModes: { password: "never" }, readOnly: true }),
+      );
       const [id] = await app.addDatabases(source.id, ["other"]);
       expect(await app.connect(id!, {}, WINDOW)).toEqual({ status: "needsSecrets", keys: ["password"] });
       await app.connect(id!, { password: SECRET }, WINDOW);

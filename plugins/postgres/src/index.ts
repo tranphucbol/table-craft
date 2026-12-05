@@ -87,7 +87,6 @@ const CAPABILITIES = [
   "sql",
   "cancel",
   "schemaTree",
-  "databases",
   "transactions",
   "ddl",
   "explain",
@@ -102,6 +101,7 @@ const CAPABILITIES = [
   "serverTimeout",
   "savepoints",
   "rowLimit",
+  "databases",
 ] as const;
 
 type PostgresCapability = (typeof CAPABILITIES)[number];

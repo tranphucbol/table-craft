@@ -802,6 +802,10 @@ export interface TableCraftBridge {
   moveDatasources(request: MoveRequest): Promise<InvokeResult<readonly (readonly [string, string])[]>>;
   /** Adds an empty folder last at its level; a path that exists already is left as it is. */
   createDatasourceFolder(path: string): Promise<InvokeResult<string>>;
+  /**
+   * Hands main a source's discovered database names; it registers the selected ones as siblings
+   * and answers their ids (decision 177).
+   */
   addDatabases(id: string, databases: readonly string[]): Promise<InvokeResult<readonly string[]>>;
   /** Test Connection: a throwaway engine connects once; stored secrets are merged in main. */
   testDatasource(request: SaveDatasourceRequest): Promise<InvokeResult<ProbeResult>>;

@@ -93,6 +93,7 @@ export const datasourceSchema = z.strictObject({
     .catch(undefined),
   ssh: sshSchema.optional(),
   shownNamespaces: z.array(z.string()).readonly().optional(),
+  shownDatabases: z.array(z.string()).readonly().optional(),
   shownTopics: z.array(z.string()).readonly().optional(),
   shownIndices: z.array(z.string()).readonly().optional(),
   agentAccess: z.enum(AGENT_ACCESS_LEVELS).optional(),

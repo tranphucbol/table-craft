@@ -173,20 +173,20 @@ export async function setShownNamespaces(
   return saveShown(view, "shownNamespaces", shownNamespaces, "Could not save the shown schemas");
 }
 
-/** Saves which discovered databases the Database pane lists; absent keeps new databases hidden. */
-export async function setShownDatabases(
-  view: DatasourceView,
-  shownDatabases: readonly string[] | undefined,
-): Promise<boolean> {
-  return saveShown(view, "shownDatabases", shownDatabases, "Could not save the shown databases");
-}
-
+/** Saves both lists of a datasource with discovered databases; undefined clears the field, which lists all. */
 export async function setShownNamespacesAndDatabases(
   view: DatasourceView,
   shownNamespaces: readonly string[] | undefined,
   shownDatabases: readonly string[] | undefined,
 ): Promise<boolean> {
-  const { storedSecrets: _stored, ephemeral: _ephemeral, databaseSource: _source, ...datasource } = view;
+  const {
+    storedSecrets: _stored,
+    ephemeral: _ephemeral,
+    databaseSource: _source,
+    shownNamespaces: _namespaces,
+    shownDatabases: _databases,
+    ...datasource
+  } = view;
   const saved = await settle(
     "Could not save the shown databases and schemas",
     bridge().saveDatasource({
@@ -219,7 +219,7 @@ export async function setShownIndices(
 
 async function saveShown(
   view: DatasourceView,
-  field: "shownNamespaces" | "shownDatabases" | "shownTopics" | "shownIndices",
+  field: "shownNamespaces" | "shownTopics" | "shownIndices",
   names: readonly string[] | undefined,
   failure: string,
 ): Promise<boolean> {

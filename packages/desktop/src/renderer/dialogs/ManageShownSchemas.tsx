@@ -18,6 +18,7 @@ import {
 import { EMPTY_CATALOG, topLevelNamespaces } from "@table-craft/desktop/renderer/model/explorerTree.js";
 import { EMPTY_INDICES } from "@table-craft/desktop/renderer/model/indexTree.js";
 import { shownIndexEntries, type ShownIndexEntry } from "@table-craft/desktop/renderer/model/shownIndices.js";
+import { initialShown, splitShown } from "@table-craft/desktop/renderer/model/shownDatabases.js";
 import {
   matchingNamespaces,
   matchPositions,
@@ -47,6 +48,7 @@ import {
 import { steppedIndex } from "@table-craft/desktop/renderer/ui/ListPicker.js";
 
 const SEARCH_FIELD_ID = "manage-shown-schemas-search";
+const NO_DATABASES: readonly string[] = [];
 const ROW_CHECKBOX = "input[type=checkbox]:not(:disabled)";
 const BADGE_CLASS = "shrink-0 rounded bg-raised px-1 text-ink-muted";
 
@@ -326,7 +328,7 @@ function SchemasEditor({ view }: { readonly view: DatasourceView }) {
     capabilitiesOf(state.plugins, view.pluginId).includes("databases"),
   );
   const databaseNames = useDatasources(
-    (state) => state.databaseNames.find((item) => item.sourceId === view.id)?.names ?? [],
+    (state) => state.databaseNames.find((item) => item.sourceId === view.id)?.names ?? NO_DATABASES,
   );
 
   useEffect(() => {
@@ -343,30 +345,31 @@ function SchemasEditor({ view }: { readonly view: DatasourceView }) {
     [catalog.namespaces],
   );
   const items = useMemo(
-    () =>
-      [
-        ...namespaces.map((namespace): ShownItem => ({
-          name: namespace.name,
-          glyph: namespace.kind === "database" ? "database" : "schema",
-          badges: [...(namespace.current ? ["current"] : []), ...(namespace.system ? ["system"] : [])],
-        })),
-        ...databaseNames
-          .filter((name) => !namespaces.some((namespace) => namespace.name === name))
-          .map((name): ShownItem => ({ name, glyph: "database", badges: [] })),
-      ],
+    () => [
+      ...namespaces.map((namespace): ShownItem => ({
+        name: namespace.name,
+        glyph: namespace.kind === "database" ? "database" : "schema",
+        badges: [...(namespace.current ? ["current"] : []), ...(namespace.system ? ["system"] : [])],
+      })),
+      ...databaseNames
+        .filter((name) => !namespaces.some((namespace) => namespace.name === name))
+        .map((name): ShownItem => ({ name, glyph: "database", badges: [] })),
+    ],
     [databaseNames, namespaces],
   );
   const noun = hasDatabaseDiscovery ? "databases and schemas" : namespaceNoun(namespaces);
   const allLabel = hasDatabaseDiscovery ? "All databases and schemas" : "All schemas";
+  const lists = useMemo(
+    () => ({ namespaces: namespaces.map((namespace) => namespace.name), databases: databaseNames }),
+    [databaseNames, namespaces],
+  );
   const initial = hasDatabaseDiscovery
-    ? [...(view.shownNamespaces ?? namespaces.map((namespace) => namespace.name)), ...(view.shownDatabases ?? [])]
+    ? initialShown(view.shownNamespaces, view.shownDatabases, lists)
     : view.shownNamespaces;
   async function save(names: readonly string[] | undefined): Promise<boolean> {
     if (!hasDatabaseDiscovery) return setShownNamespaces(view, names);
-    const databaseSet = new Set(databaseNames);
-    const shownSchemas = names?.filter((name) => !databaseSet.has(name));
-    const shownDatabases = names === undefined ? databaseNames : names.filter((name) => databaseSet.has(name));
-    return setShownNamespacesAndDatabases(view, shownSchemas, shownDatabases);
+    const { shownNamespaces, shownDatabases } = splitShown(names, lists, view.shownDatabases);
+    return setShownNamespacesAndDatabases(view, shownNamespaces, shownDatabases);
   }
   return (
     <Editor
