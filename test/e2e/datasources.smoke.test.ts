@@ -218,7 +218,7 @@ describe.runIf(DATABASES_ENABLED)("datasources live test", () => {
         "2 sqlite, connected",
       ]);
       await treeNode(page, "pg").click();
-      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^pg · connected · PostgreSQL \d/);
+      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^pg · PostgreSQL \d/);
       await captureWindow(page, "folders-connected");
     },
     SCENARIO_TIMEOUT_MS,
@@ -313,11 +313,11 @@ describe.runIf(DATABASES_ENABLED)("datasources live test", () => {
 
       expect(await editorTabs(page).allTextContents()).toEqual(["console [pg]", "console [mysql]"]);
       expect((await gridText(page)).cells).toEqual(["from mysql"]);
-      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^mysql · connected · MySQL \d/);
+      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^mysql · MySQL \d/);
 
       await editorTabs(page).filter({ hasText: "console [pg]" }).click();
       await expect.poll(async () => (await gridText(page)).cells).toEqual(["from postgres"]);
-      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^pg · connected · PostgreSQL \d/);
+      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^pg · PostgreSQL \d/);
       expect(await enginePids(app)).toHaveLength(2);
       await captureWindow(page, "two-datasources");
     },

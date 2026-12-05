@@ -237,15 +237,16 @@ export function serverText(pluginName: string | null, connection: Connection): s
   return pluginName === null ? connection.serverVersion : `${pluginName} ${connection.serverVersion}`;
 }
 
-/** The status bar's datasource item: `pg · connected · PostgreSQL 17.4`, or the connect error. */
+/**
+ * The status bar's datasource item: `pg · PostgreSQL 17.4` once connected, since the dot beside it
+ * already says so; `pg · connecting` and the like before; or the connect error.
+ */
 export function datasourceText(datasource: DatasourceView, pluginName: string | null, connection: Connection): string {
   if (connection.status === "failed" && connection.error !== null) {
     return `${datasource.name} · ${connection.error.message}`;
   }
   const server = connection.status === "connected" ? serverText(pluginName, connection) : null;
-  const parts = [datasource.name, connectionText(connection)];
-  if (server !== null) parts.push(server);
-  return parts.join(" · ");
+  return [datasource.name, server ?? connectionText(connection)].join(" · ");
 }
 
 const MINUTES_PER_HOUR = 60;
