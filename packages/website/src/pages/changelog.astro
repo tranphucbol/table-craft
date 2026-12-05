@@ -25,8 +25,8 @@ function formatDate(date: string): string {
     <section class="tc-changelog-head tc-enter">
       <h1 class="tc-display">What's new in {SITE_TITLE}</h1>
       <p class="tc-lead">
-        Every release, newest first, from <a href={RELEASES_URL}>GitHub Releases</a>, where each one also lists its
-        installers and plugin packages.
+        From <a href={RELEASES_URL}>GitHub Releases</a>, where each release also lists its installers and plugin
+        packages.
       </p>
     </section>
 
@@ -88,7 +88,7 @@ function formatDate(date: string): string {
   .tc-release {
     display: grid;
     gap: 1rem;
-    padding-block: 2.5rem 3.5rem;
+    padding-block: 2.5rem 3rem;
     scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
   }
   @media (min-width: 50rem) {

@@ -40,11 +40,9 @@ const { highlights } = Astro.props;
         <div class="tc-stage-text">
           <h3>{highlight.title}</h3>
           <p>{highlight.text}</p>
-          <a href={highlight.href}>
-            Read more <span aria-hidden="true">→</span>
-          </a>
+          <a href={highlight.href}>{highlight.tab ?? highlight.title} in the docs</a>
         </div>
-        {highlight.media && <Shot file={highlight.media} clip={highlight.clip} alt={highlight.title} />}
+        {highlight.media && <Shot file={highlight.media} clip={highlight.clip} alt={highlight.alt ?? highlight.title} />}
       </article>
     ))
   }
@@ -190,7 +188,7 @@ const { highlights } = Astro.props;
   }
   @media (prefers-reduced-motion: no-preference) {
     [data-tabs-ready] .tc-stage-panel[data-active] {
-      animation: tc-rise 500ms var(--tc-ease) both;
+      animation: tc-rise var(--tc-motion-base) var(--tc-ease) both;
     }
   }
   .tc-stage-text {
@@ -200,11 +198,11 @@ const { highlights } = Astro.props;
     max-width: 40rem;
   }
   .tc-stage-text h3 {
-    font-size: var(--sl-text-2xl);
+    font-size: var(--sl-text-xl);
     color: var(--tc-ink);
   }
   .tc-stage-text p {
-    font-size: var(--sl-text-lg);
+    font-size: var(--sl-text-xl);
     line-height: 1.6;
     color: var(--tc-ink);
   }

@@ -1,6 +1,6 @@
 ---
 import media from "../generated/media.json";
-import { clipFile, posterFile } from "../../scripts/clips";
+import { clipFile, POSTER_SECONDS, posterFile, type WebsiteClip } from "../../scripts/clips";
 import { MEDIA_ROUTE, type MediaSize } from "../../scripts/site";
 
 interface Props {
@@ -17,6 +17,9 @@ interface Props {
 const { file, clip, alt, caption, eager = false, class: className } = Astro.props;
 const sizes = media as Record<string, MediaSize>;
 const video = clip ? sizes[clipFile(clip)] : undefined;
+const posterAt = clip ? POSTER_SECONDS[clip as WebsiteClip] : undefined;
+// A media fragment starts playback on the poster's frame, so the picture does not jump back to the scene's start.
+const start = posterAt === undefined ? "" : `#t=${String(posterAt)}`;
 const size = file ? sizes[file] : undefined;
 if (!video && !size) {
   throw new Error(`No media for ${file ?? clip}: name a GIF readme:media records, or record the clip with website:media.`);
@@ -37,7 +40,7 @@ if (!video && !size) {
         height={video.height}
         aria-label={alt}
       >
-        <source src={`${MEDIA_ROUTE}${clipFile(clip)}`} type="video/mp4" />
+        <source src={`${MEDIA_ROUTE}${clipFile(clip)}${start}`} type="video/mp4" />
       </video>
     ) : (
       size && (

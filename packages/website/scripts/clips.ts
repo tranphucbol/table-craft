@@ -19,6 +19,13 @@ const CLIP_FPS = 30;
 /** CRF 28 keeps a 12-second scene near 160 KB with the console's text still crisp at 1600 px. */
 const CLIP_CRF = 28;
 const POSTER_QUALITY = 3;
+const LAST_FRAME_SEEK = "-0.2";
+
+/**
+ * Where a clip's poster is taken, in seconds, when its last frame is not the one to show. The hero's
+ * scene opens on an empty window and ends in the table editor; 11.2 s is its query with the result.
+ */
+export const POSTER_SECONDS: Partial<Record<WebsiteClip, number>> = { "how-it-works": 11.2 };
 
 export const clipFile = (clip: string): string => `${clip}.mp4`;
 export const posterFile = (clip: string): string => `${clip}.jpg`;
@@ -47,13 +54,14 @@ export function encodeArguments(input: string, output: string): string[] {
   ];
 }
 
-export function posterArguments(input: string, output: string): string[] {
+/** The poster is the frame at `seconds`, or the clip's last frame without it. */
+export function posterArguments(input: string, output: string, seconds?: number): string[] {
+  const seek = seconds === undefined ? ["-sseof", LAST_FRAME_SEEK] : ["-ss", String(seconds)];
   return [
     "-y",
     "-v",
     "error",
-    "-sseof",
-    "-0.2",
+    ...seek,
     "-i",
     input,
     "-frames:v",

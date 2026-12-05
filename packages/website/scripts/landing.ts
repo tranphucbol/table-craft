@@ -1,11 +1,9 @@
-import type { DatasourceTint } from "../../desktop/src/appearance/themes.js";
 import type { WebsiteClip } from "./clips.js";
 import { docsRoute } from "./guide.js";
 
 /** The README's tagline, cut to stay within two lines on a phone. */
 export const HERO_TITLE = "A database IDE in the spirit of DataGrip";
-export const HERO_LEAD =
-  "Free and open source for macOS, Windows and Linux. Connections, a database explorer, SQL consoles with schema-aware completion, a result grid, a table data editor, query history and EXPLAIN plans, with every database a plugin.";
+export const HERO_LEAD = "Free and open source for macOS, Windows and Linux.";
 
 export interface AgentAccess {
   /** The level's name as the Data Sources dialog and `docs/guide/agents.md` write it. */
@@ -32,6 +30,8 @@ export interface Highlight {
   href: string;
   /** A GIF in `docs/media/`. */
   media?: string;
+  /** What the recording shows, for a reader who cannot see it; the landing page's tabs need it. */
+  alt?: string;
   /** The website's own recording of the same scene, played instead of the GIF. */
   clip?: WebsiteClip;
 }
@@ -41,9 +41,10 @@ export const HIGHLIGHTS: readonly Highlight[] = [
   {
     title: "Completion that knows your schema",
     tab: "Completion",
-    text: "Tables after FROM, whole join conditions after JOIN, and the columns of an alias after o. — from the catalog of the data source you are on.",
+    text: "Tables after FROM, whole join conditions after JOIN, and the columns of an alias after o., from the catalog of the data source you are on.",
     href: docsRoute("completion"),
     media: "completion.gif",
+    alt: "Typing a join of orders and customers with completion, running it, then opening the DDL of orders",
     clip: "completion",
   },
   {
@@ -52,6 +53,7 @@ export const HIGHLIGHTS: readonly Highlight[] = [
     text: "Rows stay in the engine process and the grid reads windows of them, so a million-row result does not freeze the window. Sorting, copying and exporting happen there too.",
     href: docsRoute("data", "#result-grid"),
     media: "grid.gif",
+    alt: "Sorting order_items, fetching all 594 rows, copying them as Markdown and exporting them to a file",
     clip: "grid",
   },
   {
@@ -60,6 +62,7 @@ export const HIGHLIGHTS: readonly Highlight[] = [
     text: "Edit cells, add and delete rows, preview the statements, and submit them in one transaction.",
     href: docsRoute("data", "#table-data-editor"),
     media: "table-editor.gif",
+    alt: "Filtering orders to the pending ones, editing, deleting and adding rows, then submitting three statements",
     clip: "table-editor",
   },
   {
@@ -68,6 +71,7 @@ export const HIGHLIGHTS: readonly Highlight[] = [
     text: "Estimated and actual rows, costs and timings, with each node's share drawn in its cell. Explain Analyse asks before it runs a write.",
     href: docsRoute("console", "#explain"),
     media: "explain.gif",
+    alt: "The plan of a revenue query as a tree, then Explain Analyse of an UPDATE after a confirmation",
     clip: "explain",
   },
   {
@@ -76,6 +80,7 @@ export const HIGHLIGHTS: readonly Highlight[] = [
     text: "A schema's tables and keys, with the customer_id columns a database never declared drawn dashed. Hide a wrong guess, add a missed one.",
     href: docsRoute("explorer", "#er-diagram"),
     media: "diagram.gif",
+    alt: "The shop schema's ER diagram, with the keys it guessed drawn dashed",
     clip: "diagram",
   },
   {
@@ -129,20 +134,19 @@ export const HIGHLIGHTS: readonly Highlight[] = [
 
 export interface Database {
   name: string;
-  tint: DatasourceTint;
   builtIn: boolean;
 }
 
 /** The README's Supported databases table: in the box, or downloaded the first time you add one. */
 export const DATABASES: readonly Database[] = [
-  { name: "SQLite", tint: "blue", builtIn: true },
-  { name: "MySQL, MariaDB, TiDB", tint: "orange", builtIn: true },
-  { name: "PostgreSQL", tint: "blue", builtIn: false },
-  { name: "SQL Server, Azure SQL", tint: "red", builtIn: false },
-  { name: "Oracle", tint: "red", builtIn: false },
-  { name: "DuckDB", tint: "yellow", builtIn: false },
-  { name: "Redis", tint: "red", builtIn: false },
-  { name: "etcd", tint: "green", builtIn: false },
-  { name: "Apache Kafka", tint: "violet", builtIn: false },
-  { name: "Elasticsearch, OpenSearch", tint: "yellow", builtIn: false },
+  { name: "SQLite", builtIn: true },
+  { name: "MySQL, MariaDB, TiDB", builtIn: true },
+  { name: "PostgreSQL", builtIn: false },
+  { name: "SQL Server, Azure SQL", builtIn: false },
+  { name: "Oracle", builtIn: false },
+  { name: "DuckDB", builtIn: false },
+  { name: "Redis", builtIn: false },
+  { name: "etcd", builtIn: false },
+  { name: "Apache Kafka", builtIn: false },
+  { name: "Elasticsearch, OpenSearch", builtIn: false },
 ];

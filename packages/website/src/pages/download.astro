@@ -23,7 +23,7 @@ const installGuide = `${DOCS_ROUTE}install/`;
     <section class="tc-download-head tc-enter">
       <h1 class="tc-display">Get {SITE_TITLE}</h1>
       <p class="tc-lead">
-        One installer per platform. Once installed, {SITE_TITLE} updates itself.{" "}
+        Once installed, {SITE_TITLE} updates itself.{" "}
         {
           latest && (
             <>
@@ -76,7 +76,7 @@ const installGuide = `${DOCS_ROUTE}install/`;
         </div>
         <div>
           <h3>Windows</h3>
-          <p>SmartScreen says <em>Windows protected your PC</em>: click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+          <p>SmartScreen says <em>Windows protected your PC</em>. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
         </div>
         <div>
           <h3>Linux</h3>
@@ -125,7 +125,7 @@ const installGuide = `${DOCS_ROUTE}install/`;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.875rem;
+    gap: 0.75rem;
     height: 100%;
     padding: 1.5rem;
     background: var(--tc-panel);
@@ -174,11 +174,8 @@ const installGuide = `${DOCS_ROUTE}install/`;
     gap: 0.75rem;
   }
   .tc-steps h3 {
-    font-size: var(--sl-text-base);
-    color: var(--tc-ink);
-  }
-  .tc-steps h3 {
     font-size: var(--sl-text-xl);
+    color: var(--tc-ink);
   }
   .tc-steps pre {
     max-width: 100%;
