@@ -29,11 +29,28 @@ export interface FuzzyMatch {
   readonly positions: readonly number[];
 }
 
+export interface MatchOptions {
+  /**
+   * Each run of matched characters must start at a word start, as in JetBrains' Find Action, so
+   * `run` finds "Run Statement" and not "Remove Plugin" or "Truncate". A query found whole inside
+   * a word still matches, ranked under every word-start match.
+   */
+  readonly wordStarts?: boolean;
+}
+
+/** `needle` whole inside a word: scored as scattered hits, so it ranks under any word-start match. */
+function substringMatch(needle: string, haystack: string): FuzzyMatch | null {
+  const at = haystack.indexOf(needle);
+  if (at === -1) return null;
+  return { score: needle.length * SCATTERED_SCORE, positions: Array.from(needle, (_, index) => at + index) };
+}
+
 /** The best match of `query` in `text`, or `null` when it does not match. Whitespace in the query is ignored. */
-export function match(query: string, text: string): FuzzyMatch | null {
+export function match(query: string, text: string, options: MatchOptions = {}): FuzzyMatch | null {
   const needle = query.replace(/\s+/g, "").toLowerCase();
   if (needle === "") return { score: 0, positions: [] };
   const haystack = text.toLowerCase();
+  const wordStarts = options.wordStarts === true;
   // current[j]: the best score with query character i matched at text[j]; origins[i][j] the text
   // index query character i - 1 matched at on that best path.
   const origins: number[][] = [];
@@ -51,15 +68,16 @@ export function match(query: string, text: string): FuzzyMatch | null {
           bestBeforeAt = j - 1;
         }
       }
-      if (haystack[j] !== needle[i] || bestBefore === null) continue;
+      if (haystack[j] !== needle[i]) continue;
       const here = positionScore(text, j);
       const adjacent = i > 0 && j > 0 ? (previous[j - 1] ?? null) : null;
-      const scattered = bestBefore + here;
+      const startsRun = !wordStarts || isWordStart(text, j);
+      const scattered = bestBefore === null || !startsRun ? null : bestBefore + here;
       const run = adjacent === null ? null : adjacent + here + CONSECUTIVE_BONUS;
-      if (run !== null && run > scattered) {
+      if (run !== null && (scattered === null || run > scattered)) {
         current[j] = run;
         origin[j] = j - 1;
-      } else {
+      } else if (scattered !== null) {
         current[j] = scattered;
         origin[j] = bestBeforeAt;
       }
@@ -76,7 +94,7 @@ export function match(query: string, text: string): FuzzyMatch | null {
       bestAt = j;
     }
   }
-  if (best === null) return null;
+  if (best === null) return wordStarts ? substringMatch(needle, haystack) : null;
   const positions: number[] = [];
   for (let i = needle.length - 1, at = bestAt; i >= 0; i -= 1) {
     positions.unshift(at);
@@ -86,6 +104,6 @@ export function match(query: string, text: string): FuzzyMatch | null {
 }
 
 /** The best score for `query` in `text`, or `null` when it does not match. Whitespace in the query is ignored. */
-export function score(query: string, text: string): number | null {
-  return match(query, text)?.score ?? null;
+export function score(query: string, text: string, options: MatchOptions = {}): number | null {
+  return match(query, text, options)?.score ?? null;
 }

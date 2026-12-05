@@ -41,6 +41,20 @@ describe("fuzzy score", () => {
     expect(match("ct", "customer_totals")?.positions).toEqual([0, 9]);
   });
 
+  it("givenWordStarts_whenActionTitlesRanked_thenScatteredHitsDoNotMatch", () => {
+    const titles = ["Remove Plugin", "Truncate…", "Forget Plugin Registry Token", "Run Statement", "Run SQL Script…"];
+    const words = (query: string) =>
+      titles
+        .map((title) => ({ title, score: score(query, title, { wordStarts: true }) }))
+        .filter((entry): entry is { title: string; score: number } => entry.score !== null)
+        .sort((a, b) => b.score - a.score)
+        .map((entry) => entry.title);
+    expect(words("run")).toEqual(["Run Statement", "Run SQL Script…", "Truncate…"]);
+    expect(words("rs")).toEqual(["Run Statement", "Run SQL Script…"]);
+    expect(score("cn", "New Console", { wordStarts: true })).toBeNull();
+    expect(score("sole", "Console", { wordStarts: true })).not.toBeNull();
+  });
+
   it("givenNoMatch_whenMatched_thenNull", () => {
     expect(match("zz", "orders")).toBeNull();
   });
