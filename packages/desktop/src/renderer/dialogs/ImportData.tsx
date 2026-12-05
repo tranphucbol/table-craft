@@ -281,7 +281,7 @@ export function ImportData({ request }: { readonly request: ImportRequest }) {
             {shown.ragged > 0 ? (
               <span className="text-danger">
                 {" "}
-                · {shown.ragged} sampled rows have a different number of fields and will be bad rows
+                {shown.ragged} sampled rows have a different number of fields and will be bad rows.
               </span>
             ) : null}
           </p>

@@ -49,7 +49,7 @@ export function KeyDetailsPanel({ details, tab }: { readonly details: KeyDetails
         ))}
       </dl>
       {tab.revisionGuardAvailable !== true || size === null ? null : (
-        <div className="space-y-1 border-t border-line p-gap text-ink-muted" title={SIZE_REFERENCE_NOTICE}>
+        <div className="space-y-1 border-t border-line p-gap text-ink-muted">
           <p
             className={cn(
               "tabular-nums",
@@ -65,8 +65,7 @@ export function KeyDetailsPanel({ details, tab }: { readonly details: KeyDetails
             value={Math.min(size, DEFAULT_REQUEST_BYTES)}
             aria-label="Value bytes compared with the default request limit"
           />
-          <p>Default request limit: 1.5 MiB</p>
-          <p>Server limit not measured. Key and transaction overhead are extra.</p>
+          <p>{SIZE_REFERENCE_NOTICE}</p>
           {tab.stringProblem != null ? <p>Size shows the last valid value.</p> : null}
         </div>
       )}

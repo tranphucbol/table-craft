@@ -21,7 +21,7 @@ export function actionsProvider(
     title: "Actions",
     search(query) {
       return registry.all().flatMap((action): SearchItem[] => {
-        const matched = score(query, action.title);
+        const matched = score(query, action.title, { wordStarts: true });
         if (matched === null || action.inPalette === false || !registry.isAvailable(action.id)) return [];
         const shortcut = shortcutOf(action.id);
         return [

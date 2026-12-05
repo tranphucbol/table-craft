@@ -15,7 +15,7 @@ export async function transferDialog(
     kind === "export" &&
     (await modal.ask({
       kind: "confirm",
-      title: "Export key range",
+      title: "Export Key Range",
       message:
         "The export reads at one pinned revision. The versioned JSON format preserves binary keys and values, cluster and namespace metadata, and exported revisions. It is a namespace export, not a full cluster snapshot. Keep the file private.",
       confirm: "Choose Export File",
@@ -33,8 +33,8 @@ export async function transferDialog(
     const preview = await store.call(datasourceId, "keyTransfer.previewImport", { fileGrantId, database, range });
     const policy = await modal.ask({
       kind: "choice",
-      title: "Inspect key import",
-      message: `${preview.newKeys} new · ${preview.changedKeys} changed · ${preview.sameKeys} unchanged · ${preview.conflicts} conflicts. Binary keys and values are preserved. Writes use bounded transactions of up to 128 operations; each transaction is all-or-nothing, the import as a whole is not. Existing leases and ownership are not restored. On an uncertain result, inspect before resuming.`,
+      title: "Inspect Key Import",
+      message: `${preview.newKeys} new · ${preview.changedKeys} changed · ${preview.sameKeys} unchanged · ${preview.conflicts} conflicts. Writes run in transactions of up to 128 operations. Each transaction is all-or-nothing; the import as a whole is not. Existing leases and ownership are not restored. If a result is uncertain, inspect the keys before resuming.`,
       choices: [
         { id: "skipExisting", label: "Skip Existing", variant: "primary" },
         { id: "overwrite", label: "Overwrite", variant: "danger" },

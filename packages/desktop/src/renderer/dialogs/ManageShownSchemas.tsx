@@ -374,7 +374,7 @@ function SchemasEditor({ view }: { readonly view: DatasourceView }) {
   return (
     <Editor
       list={{
-        title: `Manage Shown Schemas — ${view.name}`,
+        title: `Manage Shown Schemas: ${view.name}`,
         dialog: "Manage Shown Schemas",
         noun,
         allLabel,
@@ -410,7 +410,7 @@ function TopicsEditor({ view }: { readonly view: DatasourceView }) {
   return (
     <Editor
       list={{
-        title: `Manage Shown Topics — ${view.name}`,
+        title: `Manage Shown Topics: ${view.name}`,
         dialog: "Manage Shown Topics",
         noun: "topics",
         allLabel: "All topics",
@@ -455,7 +455,7 @@ function IndicesEditor({ view }: { readonly view: DatasourceView }) {
   return (
     <Editor
       list={{
-        title: `Manage Shown Indices — ${view.name}`,
+        title: `Manage Shown Indices: ${view.name}`,
         dialog: "Manage Shown Indices",
         noun: "indices",
         allLabel: "All indices",

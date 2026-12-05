@@ -167,7 +167,7 @@ function messagesText(count: number): string {
 export function tailStatus(entry: Pick<TailEntry, "paused" | "pending" | "retained" | "summary">): string {
   const parts = [
     entry.paused && entry.summary.state !== "stopped"
-      ? `Paused · ${entry.pending.toLocaleString("en-US")} new (tail still running)`
+      ? `Paused · ${entry.pending.toLocaleString("en-US")} new`
       : entry.summary.state === "live"
         ? "Live"
         : entry.summary.state === "reconnecting"

@@ -113,7 +113,7 @@ function WatchForm() {
 }
 /** The frozen export contract's own words (plan 110 watch export): what the file holds, and what it does not. */
 export const WATCH_EXPORT_HINT =
-  "Exports only the events this watch still retains, not its whole history or the current keys. Evicted events and gaps are recorded in the file's header; live watching continues.";
+  "Exports only the events this watch still retains, not its whole history or the current keys.";
 export function exportStatusText(task: KeyTask): string {
   if (task.state === "running") return `Exporting retained events · ${task.completed} of ${task.total ?? "unknown"}`;
   if (task.state === "completed") return `Saved ${task.total ?? task.completed} retained events as JSON Lines.`;
@@ -210,18 +210,17 @@ function Stream({ entry }: { readonly entry: WatchEntry }) {
           {Math.round(rate)}/s {rate > 1000 ? "· Narrow the prefix" : ""}
         </span>
         <span>
-          {entry.retained.length} events · {entry.displayEvicted} older display events dropped ·{" "}
-          {entry.summary.evictedEvents} engine retention evictions
+          {entry.retained.length} events · {entry.displayEvicted} older events dropped
         </span>
         <span className="ml-auto">
-          {entry.paused ? `Paused · ${entry.pending} new (stream still running)` : entry.summary.state} · completed rev{" "}
+          {entry.paused ? `Paused · ${entry.pending} new` : entry.summary.state} · completed rev{" "}
           {entry.summary.completedRevision ?? "Unknown"}
         </span>
       </div>
       <ExportStatus task={exported} />
       {entry.summary.state === "reconnecting" ? (
         <p role="status" className="px-pane-inset py-cell text-warning">
-          Reconnecting from the last fully delivered revision. Any missing revisions will be reported, not hidden.
+          Reconnecting from the last fully delivered revision.
         </p>
       ) : null}
       {entry.summary.gap === null ? null : (

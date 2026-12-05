@@ -67,8 +67,8 @@ first time you add such a data source ([Plugins](docs/guide/plugins.md)).
 - [Darcula, IntelliJ Light and 43 more](docs/guide/themes.md): Dark, Light, High contrast, ported themes such
   as Gruvbox, Nord and Solarized, or your own theme file, three font roles, and a
   [compact density](docs/guide/settings.md).
-- [DataGrip's keymap and layout](docs/guide/shortcuts.md#search-everywhere): tool windows, `⇧⇧` Search Everywhere, `⇧⌘A`
-  Find Action, and the chords your hands already know.
+- [DataGrip's keymap and layout](docs/guide/shortcuts.md#search-everywhere): tool windows, `⇧⇧` Search Everywhere and `⇧⌘A`
+  Find Action.
 - [Import your connections](docs/guide/connections.md#import-from-datagrip-tablepro-mysql-workbench-or-beekeeper-studio):
   from DataGrip, TablePro, MySQL Workbench or Beekeeper Studio, with SSH tunnels, folders and colours.
 - [Query history and a Services tree](docs/guide/monitoring.md#query-history-and-services): every statement you ran, per

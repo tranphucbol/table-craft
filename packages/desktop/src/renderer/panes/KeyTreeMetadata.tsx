@@ -5,7 +5,7 @@ import { detectFormat, isKubernetesEnvelope, valueBytes } from "@table-craft/des
 import { useKeys } from "@table-craft/desktop/renderer/state/keys.js";
 import { useKeyTabs } from "@table-craft/desktop/renderer/state/keyTabs.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
-import { KeyIcon } from "@table-craft/desktop/renderer/ui/icons.js";
+import { KeyIcon, TimeRangeIcon } from "@table-craft/desktop/renderer/ui/icons.js";
 
 const TICK_MS = 1000;
 const WARNING_MS = 30_000;
@@ -91,13 +91,13 @@ function LeaseCountdown({ node, leaseId }: { readonly node: KeyEntryNode; readon
     <>
       <span
         title={`Lease ${leaseId}${ttl === undefined ? "; reading TTL" : seconds === null ? "; TTL unknown" : "; estimated from last lease read; another client may renew it"}`}
-        className={cn("tabular-nums", phase === "warning" || phase === "expired" ? "text-warning" : "text-ink-muted")}
+        className={cn(
+          "inline-flex items-center gap-1 tabular-nums",
+          phase === "warning" || phase === "expired" ? "text-warning" : "text-ink-muted",
+        )}
       >
-        {remaining === null
-          ? "◷ lease · TTL unknown"
-          : remaining === 0
-            ? "◷ expired · refresh"
-            : `◷ ${ttlText(remaining)}`}
+        <TimeRangeIcon aria-hidden className="size-icon shrink-0" />
+        {remaining === null ? "lease · TTL unknown" : remaining === 0 ? "expired · refresh" : ttlText(remaining)}
       </span>
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}

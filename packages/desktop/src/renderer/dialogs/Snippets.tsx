@@ -64,7 +64,6 @@ function SnippetForm({
             id="snippet-name"
             className={INPUT_CLASS}
             value={draft.name}
-            placeholder="Snippet name"
             aria-invalid={problems.name !== undefined}
             spellCheck={false}
             onChange={(event) => change({ name: event.target.value })}

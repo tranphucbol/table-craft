@@ -66,7 +66,7 @@ describe.runIf(DATABASES_ENABLED)("shell live test", () => {
     async () => {
       const page = await launchPostgres();
 
-      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^postgres · connected · PostgreSQL \d/);
+      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^postgres · PostgreSQL \d/);
       const node = toolWindow(page, "Database").locator('[role="treeitem"][data-kind="datasource"]');
       expect(await node.getAttribute("data-state")).toBe("connected");
       expect(await editorTabs(page).allTextContents()).toEqual(["console [postgres]"]);

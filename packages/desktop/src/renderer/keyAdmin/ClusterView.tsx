@@ -133,10 +133,8 @@ export function ClusterView({
                               : "Follower"}
                       </td>
                       <td className={CELL}>
-                        {target?.label ?? "Not configured — not contacted"}
-                        <div className="text-ink-muted" title="Advertised addresses are informational only">
-                          {member.clientUrls.join(", ")}
-                        </div>
+                        {target?.label ?? "Not configured, not contacted"}
+                        <div className="text-ink-muted">{member.clientUrls.join(", ")}</div>
                       </td>
                       <td className={CELL}>{status?.version ?? "Unknown"}</td>
                       <td className={CELL}>
@@ -187,7 +185,7 @@ export function ClusterView({
             </table>
           </div>
           <section className="p-gap">
-            <h3 className="pb-cell font-semibold">Configured endpoints</h3>
+            <h3 className="pb-cell font-semibold">Configured Endpoints</h3>
             {data.endpoints.map((item) => (
               <Fact
                 key={item.id}
@@ -197,22 +195,18 @@ export function ClusterView({
                 }
               />
             ))}
-            <p className="text-ink-muted">
-              Advertised addresses are never followed. Missing measurements and quotas stay unknown.
-            </p>
           </section>
         </>
       ) : null}
       {view === "alarms" && data.alarms.length === 0 ? (
-        <p className="p-gap text-ink-muted">No alarms reported. Disarming clears the alarm, not its cause.</p>
+        <p className="p-gap text-ink-muted">No alarms reported.</p>
       ) : null}
       {view === "maintenance" ? (
         <div className="grid gap-gap p-gap lg:grid-cols-2">
           <section className="rounded bg-panel p-gap">
-            <h3 className="pb-gap font-semibold">Compact cluster history</h3>
+            <h3 className="pb-gap font-semibold">Compact Cluster History</h3>
             <p className="pb-gap text-ink-muted">
-              Permanent, global history removal. Current revision {current}. Last compaction is unknown until
-              consistency is checked.
+              Current revision {current}. Last compaction is unknown until consistency is checked.
             </p>
             <div className="flex flex-wrap gap-cell">
               {[1000n, 10000n, 100000n].map((keep) => (
@@ -269,11 +263,8 @@ export function ClusterView({
             </CommandButton>
           </section>
           <section className="rounded bg-panel p-gap">
-            <h3 className="pb-gap font-semibold">Full sensitive backend snapshot</h3>
-            <p className="pb-gap text-ink-muted">
-              Contains every namespace and authentication data. The host streams to a private temporary file, checks
-              SHA-256 and publishes only after verification.
-            </p>
+            <h3 className="pb-gap font-semibold">Full Sensitive Backend Snapshot</h3>
+            <p className="pb-gap text-ink-muted">Contains every namespace and authentication data.</p>
             <label className="flex flex-col gap-cell pb-gap">
               Configured endpoint
               <Dropdown
@@ -293,10 +284,9 @@ export function ClusterView({
             </CommandButton>
           </section>
           <section className="rounded bg-panel p-gap">
-            <h3 className="pb-gap font-semibold">Check consistency</h3>
+            <h3 className="pb-gap font-semibold">Check Consistency</h3>
             <p className="pb-gap text-ink-muted">
-              Hash every configured endpoint at the explicit revision entered in Compact. This does not write. A
-              compacted revision will fail, not silently move forward.
+              Hash every configured endpoint at the explicit revision entered in Compact. This does not write.
             </p>
             <CommandButton
               source={source}

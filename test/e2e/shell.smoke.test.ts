@@ -78,7 +78,7 @@ describe.runIf(SMOKE_ENABLED)("shell smoke", () => {
       await expect.poll(() => toolWindow(page, "Database").isVisible()).toBe(true);
       expect(await toolWindow(page, "Services").count()).toBe(0);
       expect(await editorTabs(page).allTextContents()).toEqual(["console [scratch]"]);
-      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^scratch · connected · SQLite \d/);
+      await expect.poll(() => datasourceStatus(page).textContent()).toMatch(/^scratch · SQLite \d/);
     },
     SCENARIO_TIMEOUT_MS,
   );

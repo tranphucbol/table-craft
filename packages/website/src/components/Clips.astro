@@ -2,7 +2,7 @@
   const VISIBLE_SHARE = 0.35;
 
   // A clip plays only while it is on screen, and never for a reader who asked for less motion: they
-  // keep the poster, the scene's last frame.
+  // keep the poster.
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clips = document.querySelectorAll<HTMLVideoElement>("video[data-clip]");
   if (!calm && "IntersectionObserver" in window) {

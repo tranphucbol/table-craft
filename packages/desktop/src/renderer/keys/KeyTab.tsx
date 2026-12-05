@@ -49,7 +49,7 @@ const STATUS_TEXT = {
 
 const STALE_TEXT = "The connection closed; Reload reads the key again.";
 /** Plan 058 decision 16: where the table editor reads `Tx: Auto`. */
-const SUBMIT_TEXT = "Submit applies changes atomically · not undoable";
+const SUBMIT_TEXT = "Not undoable";
 const GUARDED_TEXT = "Saves only if no one changed it since you opened it";
 const RECREATE_PENDING_TEXT = "; Submit writes it back as it was read";
 const ERROR_CLASS = "shrink-0 border-b border-line bg-panel px-gap py-1 break-words text-danger";
@@ -208,7 +208,7 @@ function Footer({ tab }: { readonly tab: KeyTabState }) {
             ? "● Not saved · binary merge is read-only"
             : merge.manual && !merge.acknowledged
               ? "● Not saved · review Result and mark it resolved"
-              : `● Not saved · ${String(merge.acknowledged ? 0 : merge.merged.conflicts.length)} conflicts left · ${String(merge.merged.automatic)} changes merged automatically`}
+              : `● Not saved · ${String(merge.acknowledged ? 0 : merge.merged.conflicts.length)} conflicts left`}
         </span>
       ) : saved ? null : pending === null ? (
         tab.revisionGuardAvailable === true ? (
@@ -290,7 +290,7 @@ export function KeyTab({ tabId }: { readonly tabId: string }) {
         className="min-w-0 truncate px-1 text-ink-muted"
         title={
           tab.revisionGuardAvailable === true
-            ? `Submit writes only if the key is still at modified rev ${tab.merge?.snapshot.revision?.modRevision ?? tab.details?.revision?.modRevision ?? "0"}; otherwise you get to merge.`
+            ? `Saves only if the key is still at modified rev ${tab.merge?.snapshot.revision?.modRevision ?? tab.details?.revision?.modRevision ?? "0"}`
             : SUBMIT_TEXT
         }
       >

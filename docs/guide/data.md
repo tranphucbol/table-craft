@@ -170,7 +170,7 @@ Computed columns in an editable result take no edits.
 
 The value panel edits JSON formatted too. A value stored compact is written back compact, with only
 your change, and one stored indented is written as you typed it. Text that is no longer JSON is
-saved as typed, under a `Not valid JSON — saved as typed` warning.
+saved as typed, under a `Not valid JSON, saved as typed` warning.
 
 ![Table data editor](../media/table-editor.gif)
 

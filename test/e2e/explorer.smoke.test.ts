@@ -287,7 +287,7 @@ describe.runIf(DATABASES_ENABLED)("database explorer live test", () => {
       await row(page, "table_craft").waitFor({ timeout: LAUNCH_TIMEOUT_MS });
 
       await findAction(page, "Manage Shown Schemas");
-      const dialog = page.getByRole("dialog", { name: `Manage Shown Schemas — ${SHARED_MYSQL}` });
+      const dialog = page.getByRole("dialog", { name: `Manage Shown Schemas: ${SHARED_MYSQL}` });
       await dialog.getByRole("checkbox", { name: "All schemas", exact: true }).uncheck();
       await dialog.getByRole("checkbox", { name: "table_craft", exact: true }).uncheck();
       await captureWindow(page, "manage-shown-schemas");

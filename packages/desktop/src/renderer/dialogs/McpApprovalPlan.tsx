@@ -101,7 +101,7 @@ export function McpApprovalPlan({ plan }: { readonly plan: ApprovalPlan | undefi
       )}
       <Warnings warnings={planWarnings(plan.plan)} />
       <p data-testid="mcp-approval-plan-note" className="border-t border-line p-cell text-ink-muted">
-        {[PLANNED_NOTE, ...summary].join(" · ")}
+        {summary.length === 0 ? PLANNED_NOTE : `${PLANNED_NOTE} ${summary.join(" · ")}`}
       </p>
     </div>
   );

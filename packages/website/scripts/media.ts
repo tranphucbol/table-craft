@@ -1,6 +1,7 @@
 /**
  * `bun run website:media` records the website's clips and encodes them into `packages/website/media/`:
- * an H.264 MP4 per scene and a poster of its last frame, which reduced motion and a slow network see.
+ * an H.264 MP4 per scene and a poster of its last frame (or of `POSTER_SECONDS`), which reduced motion
+ * and a slow network see.
  *
  *   bun run website:media                        record every clip, then encode
  *   README_MEDIA=explain bun run website:media   record only that clip, then encode them all
@@ -13,7 +14,15 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { clipFile, encodeArguments, MEDIA_DIRECTORY, posterArguments, posterFile, WEBSITE_CLIPS } from "./clips.js";
+import {
+  clipFile,
+  encodeArguments,
+  MEDIA_DIRECTORY,
+  POSTER_SECONDS,
+  posterArguments,
+  posterFile,
+  WEBSITE_CLIPS,
+} from "./clips.js";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const CLIPS = join(ROOT, "dist/website-clips");
@@ -43,7 +52,9 @@ function encode(): void {
   for (const clip of WEBSITE_CLIPS) {
     const input = join(CLIPS, `${clip}.mkv`);
     execFileSync("ffmpeg", encodeArguments(input, join(MEDIA_DIRECTORY, clipFile(clip))), { stdio: "inherit" });
-    execFileSync("ffmpeg", posterArguments(input, join(MEDIA_DIRECTORY, posterFile(clip))), { stdio: "inherit" });
+    execFileSync("ffmpeg", posterArguments(input, join(MEDIA_DIRECTORY, posterFile(clip)), POSTER_SECONDS[clip]), {
+      stdio: "inherit",
+    });
   }
   console.log(`website: ${String(WEBSITE_CLIPS.length)} clips in ${MEDIA_DIRECTORY}`);
 }

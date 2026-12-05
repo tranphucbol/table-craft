@@ -5,6 +5,7 @@ import {
   clipFile,
   encodeArguments,
   MEDIA_DIRECTORY,
+  POSTER_SECONDS,
   posterArguments,
   posterFile,
   WEBSITE_CLIPS,
@@ -56,5 +57,18 @@ describe("the website's clips", () => {
 
     expect(args.slice(args.indexOf("-sseof"), args.indexOf("-sseof") + 2)).toEqual(["-sseof", "-0.2"]);
     expect(args).toEqual(expect.arrayContaining(["-frames:v", "1"]));
+  });
+
+  it("givenAPosterTime_whenTakingItsPoster_thenItIsTheFrameAtThatTime", () => {
+    const args = posterArguments("in.mkv", "out.jpg", 11.2);
+
+    expect(args.slice(args.indexOf("-ss"), args.indexOf("-ss") + 2)).toEqual(["-ss", "11.2"]);
+    expect(args).not.toContain("-sseof");
+  });
+
+  it("givenPosterTimes_whenComparedWithTheClips_thenEachNamesAWebsiteClip", () => {
+    const clips: readonly string[] = WEBSITE_CLIPS;
+
+    expect(Object.keys(POSTER_SECONDS).filter((clip) => !clips.includes(clip))).toEqual([]);
   });
 });

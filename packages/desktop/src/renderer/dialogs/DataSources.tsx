@@ -297,7 +297,7 @@ function UrlNoteLine({ draft, fields }: { readonly draft: FormDraft; readonly fi
 }
 
 function SectionTitle({ children }: { readonly children: string }) {
-  return <h3 className="col-span-2 mt-gap border-b border-line pb-1 font-semibold text-ink-muted">{children}</h3>;
+  return <h3 className="col-span-2 mt-gap pt-gap font-semibold">{children}</h3>;
 }
 
 function SubsectionTitle({ children }: { readonly children: string }) {
