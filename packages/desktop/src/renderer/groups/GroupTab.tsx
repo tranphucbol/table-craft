@@ -210,7 +210,7 @@ function MembersPanel({ description }: { readonly description: GroupDescription 
         <>
           <p className="mb-gap text-ink-muted">None.</p>
           <p className="mb-gap rounded border border-dashed border-line p-cell text-ink-muted">
-            Offsets can be reset only while a group has no members, so this group can be reset now.
+            Offsets can be reset now.
           </p>
         </>
       ) : (

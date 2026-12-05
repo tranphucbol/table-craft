@@ -275,7 +275,7 @@ describe("live tail pane", () => {
     const summary = { tailId: "t", state: "live", dropped: "3" } as unknown as TopicTailSummary;
     const retained = [message(1, "a")];
     expect(tailStatus({ paused: true, pending: 1_200, retained, summary })).toBe(
-      "Paused · 1,200 new (tail still running) · 1 message · 3 dropped",
+      "Paused · 1,200 new · 1 message · 3 dropped",
     );
     expect(tailStatus({ paused: false, pending: 0, retained, summary: { ...summary, dropped: "0" } })).toBe(
       "Live · 1 message",

@@ -62,7 +62,7 @@ export function KeyMergeView({
         </section>
         <section aria-label="Yours" className="flex min-h-0 min-w-0 flex-col">
           <h3 className="sticky top-0 bg-panel px-gap py-1 text-ink-muted">
-            Yours · your edit of v{tab.details?.revision?.version ?? "?"}
+            Yours · v{tab.details?.revision?.version ?? "?"}
           </h3>
           <pre className="overflow-auto p-gap font-editor text-editor whitespace-pre-wrap break-all">
             {merge.binary ? diffText(merge.yoursValue) : merge.yours}
@@ -85,7 +85,7 @@ export function KeyMergeView({
               key={conflict.path}
               tabIndex={-1}
               data-conflict-index={conflictIndex}
-              className="flex flex-wrap items-baseline gap-gap border-l-2 border-danger bg-edit-deleted px-gap py-1"
+              className="flex flex-wrap items-baseline gap-gap bg-edit-deleted px-gap py-1"
             >
               <span className="mr-auto flex items-center gap-1 font-grid">
                 {merge.acknowledged ? (
@@ -150,8 +150,7 @@ export function KeyMergeView({
           ? "JSON objects merge by path; arrays are compared as a whole."
           : merge.merged.format === "yaml"
             ? "YAML objects merge by path; arrays are compared as a whole. Combined output may normalize formatting and remove comments."
-            : "Text merge only; this value could not be safely merged by structure."}{" "}
-        Save Merged checks the server revision again.
+            : "Text merge only; this value could not be safely merged by structure."}
       </p>
     </section>
   );

@@ -366,7 +366,7 @@ export function TransactionBuilder({ consoleId }: { readonly consoleId: string }
         <h2 className="font-semibold">Transaction Builder</h2>
         <span
           className="mr-auto text-ink-muted"
-          title="Counts checks and operations across both branches and nested transactions. This is not a measured server setting."
+          title="Counts checks and operations across both branches and nested transactions."
         >
           {preview === null
             ? "Checking…"

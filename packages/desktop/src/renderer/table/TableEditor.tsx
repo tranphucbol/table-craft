@@ -39,6 +39,7 @@ const WHERE_PLACEHOLDER = "e.g. id > 10";
 const ORDER_BY_PLACEHOLDER = "e.g. name DESC";
 /** Plan 008 decision 17: the editor always submits in one transaction of its own. */
 const TX_TEXT = "Tx: Auto";
+const READ_ONLY_LABEL = "read-only";
 
 function TablePanel({
   tableId,
@@ -165,10 +166,12 @@ export function TableEditor({ tableId }: { readonly tableId: string }) {
         />
         {datasource === undefined ? null : (
           <span className="flex shrink-0 items-center gap-1 text-ink-muted">
-            {datasource.readOnly ? <ReadOnlyIcon aria-hidden className="size-icon" /> : null}
-            {datasource.readOnly ? "read-only · " : ""}
+            {datasource.readOnly ? (
+              <ReadOnlyIcon role="img" aria-label={READ_ONLY_LABEL} className="size-icon">
+                <title>{READ_ONLY_LABEL}</title>
+              </ReadOnlyIcon>
+            ) : null}
             {datasource.name}
-            {plugin === undefined ? "" : ` · ${plugin.name}`}
           </span>
         )}
       </div>

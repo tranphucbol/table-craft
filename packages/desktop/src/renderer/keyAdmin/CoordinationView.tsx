@@ -25,8 +25,7 @@ export function CoordinationView({
   return (
     <div className="p-gap">
       <p className="pb-gap text-ink-muted">
-        Only configured prefixes are shown. Queue order uses creation revisions, not elapsed time. Incomplete queues
-        cannot establish the holder.
+        Only configured prefixes are shown. Incomplete queues cannot establish the holder.
       </p>
       {data.prefixes.length === 0 ? (
         <p>No lock or election prefixes set. Add prefixes in Data Sources → Advanced.</p>
@@ -87,7 +86,7 @@ export function CoordinationView({
                         </td>
                         <td className={`${CELL} font-grid`}>
                           {holder === undefined
-                            ? "Unknown — incomplete queue"
+                            ? "Unknown: incomplete queue"
                             : queue.kind === "election"
                               ? bytesLabel(holder.value)
                               : bytesLabel(holder.key)}

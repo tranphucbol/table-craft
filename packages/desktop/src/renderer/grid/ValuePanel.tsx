@@ -29,7 +29,7 @@ import { ActionButton } from "@table-craft/desktop/renderer/ui/ActionButton.js";
 const FORMAT_LABEL = "Format";
 const FORMAT_OPTIONS = VALUE_FORMATS.map((format) => ({ value: format, label: FORMAT_LABELS[format] }));
 const JSON_HINT = "JSON · shown formatted, stored as is";
-const INVALID_JSON_TEXT = "Not valid JSON — saved as typed";
+const INVALID_JSON_TEXT = "Not valid JSON, saved as typed";
 
 /** How a key-value value panel reads bytes (plan 058 decision 15, decision 119); SQL panels have none. */
 export interface ValueFormatChoice {

@@ -274,7 +274,7 @@ async function command(id: string, value: AdminCommand): Promise<void> {
         (await ask().ask({
           kind: "confirm",
           title: `Attach ${bytesLabel(key)} to lease ${value.leaseId}?`,
-          message: `The value is preserved. Assignment is guarded at modified revision ${event.modRevision}; the key will be deleted if this lease expires or is revoked.\n${preview.join("\n")}`,
+          message: `The value is preserved. The key will be deleted if this lease expires or is revoked.\n${preview.join("\n")}`,
           confirm: "Attach Key",
           destructive: true,
         })) === null

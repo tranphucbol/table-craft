@@ -60,7 +60,7 @@ export function HistogramStrip({
           <span
             key={bar.at}
             data-partial={bar.partial}
-            title={`${bar.at} · ${bar.count.toLocaleString("en-US")}${bar.partial ? " (part of the bucket is outside the range)" : ""}`}
+            title={`${bar.at} · ${bar.count.toLocaleString("en-US")}`}
             className="min-w-px flex-1 bg-plan-bar hover:bg-accent data-[partial=true]:border-t data-[partial=true]:border-plan-bar data-[partial=true]:bg-plan-bar/40"
             style={{ height: percent(bar.ratio) }}
           />
@@ -189,7 +189,7 @@ function AnalysisChain({ tab }: { readonly tab: IndexTab }) {
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
       <p data-testid="index-analysis-verdict" className="px-pane-inset pb-cell text-ink-muted">
         {drops.length === 0
-          ? "Every token reaches the index; a query reads them the same way."
+          ? "Every token reaches the index."
           : `${drops.map((drop) => `"${drop.token}" (${drop.step})`).join(", ")} never ${drops.length === 1 ? "reaches" : "reach"} the index, so a query on ${drops.length === 1 ? "it" : "them"} finds nothing.`}
       </p>
       <AnalysisSteps analysis={tab.analysis} chain={chain} />

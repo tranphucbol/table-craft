@@ -5,7 +5,7 @@ export const DEFAULT_REQUEST_BYTES = 1_572_864;
 export const SIZE_WARNING_RATIO = 0.75;
 export const SIZE_DANGER_RATIO = 0.95;
 export const SIZE_REFERENCE_NOTICE =
-  "Compared with etcd's default 1.5 MiB request limit, not a measured server limit. Key and transaction overhead are not included.";
+  "Default request limit: 1.5 MiB. Server limit not measured. Key and transaction overhead are extra.";
 const encoder = new TextEncoder();
 
 export function keyValueSize(tab: KeyTab): number | null {

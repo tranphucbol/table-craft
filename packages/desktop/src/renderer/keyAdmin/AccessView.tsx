@@ -64,7 +64,7 @@ function PermissionForm({
   }
   return (
     <fieldset className="flex flex-wrap items-end gap-cell border-t border-line py-gap">
-      <legend className="text-ink-muted">Grant permission</legend>
+      <legend className="text-ink-muted">Grant Permission</legend>
       <label className="flex flex-col gap-cell">
         Access
         <Dropdown
@@ -227,10 +227,6 @@ export function AccessView({
                   Delete User…
                 </CommandButton>
               </div>
-              <p className="text-ink-muted">
-                Passwords are sent through a private write-only channel. They are not saved in console text, history or
-                results.
-              </p>
             </>
           )}
           {role === undefined ? null : (

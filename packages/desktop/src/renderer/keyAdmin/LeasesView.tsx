@@ -151,7 +151,7 @@ export function LeasesView({
           <Fact name="State" value={lease.state} />
           <Fact
             name="Outside this namespace"
-            value={lease.outsideNamespaceKeyCount ?? "Unknown — revocation may delete unseen keys"}
+            value={lease.outsideNamespaceKeyCount ?? "Unknown. Revocation may delete unseen keys"}
           />
           <p className="py-cell text-warning">
             Revoking is global and deletes all attached keys, including keys outside this namespace. Stopping renewal

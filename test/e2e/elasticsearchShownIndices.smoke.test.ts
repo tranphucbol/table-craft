@@ -144,7 +144,7 @@ async function launchOn(userDataDir: string, server: Server): Promise<Page> {
 }
 
 function shownDialog(page: Page, server: Server): Locator {
-  return page.getByRole("dialog", { name: `Manage Shown Indices — ${server.name}` });
+  return page.getByRole("dialog", { name: `Manage Shown Indices: ${server.name}` });
 }
 
 function familyNode(page: Page): Locator {

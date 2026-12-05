@@ -84,7 +84,7 @@ async function launchOn(userDataDir: string): Promise<Page> {
 }
 
 function shownDialog(page: Page): Locator {
-  return page.getByRole("dialog", { name: `Manage Shown Topics — ${NAME}` });
+  return page.getByRole("dialog", { name: `Manage Shown Topics: ${NAME}` });
 }
 
 async function openFromMenu(page: Page, row: Locator): Promise<Locator> {

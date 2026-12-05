@@ -63,7 +63,7 @@ export function HexValueEditor({
       <div className="min-h-0 flex-1 overflow-auto p-cell">
         <div className="grid min-w-max grid-cols-[8ch_47ch_16ch] items-start gap-x-gap font-grid text-grid leading-normal">
           <span className="sticky top-0 bg-panel text-ink-muted">Offset</span>
-          <span className="sticky top-0 bg-panel text-ink-muted">Hex · 16 bytes per row</span>
+          <span className="sticky top-0 bg-panel text-ink-muted">Hex</span>
           <span className="sticky top-0 bg-panel text-ink-muted">ASCII</span>
           <pre aria-hidden className="text-ink-muted">
             {rows.map((row) => row.offset).join("\n")}

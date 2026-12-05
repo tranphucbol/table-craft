@@ -92,7 +92,7 @@ export function createTransactionStore(dependencies: TransactionDependencies) {
           patch(id, {
             status: "manual",
             pending: null,
-            message: "Edited by hand · read the transaction at the caret to resume.",
+            message: "Edited by hand. Read the transaction at the caret to resume.",
           });
           return;
         }
@@ -201,7 +201,7 @@ export function createTransactionStore(dependencies: TransactionDependencies) {
           const parsed = await dependencies.parse(draft.datasourceId, snapshot.sql, snapshot.selection.from);
           if (!current(id, reading)) return;
           if (dependencies.snapshot(id)?.sql !== snapshot.sql) {
-            patch(id, { status: "manual", message: "Edited by hand · read the transaction at the caret to resume." });
+            patch(id, { status: "manual", message: "Edited by hand. Read the transaction at the caret to resume." });
             return;
           }
           if (parsed.kind === "unparsed" || !validSpan(snapshot.sql, parsed.from, parsed.to)) {
@@ -212,7 +212,7 @@ export function createTransactionStore(dependencies: TransactionDependencies) {
                 status: "manual",
                 message:
                   parsed.kind === "unparsed"
-                    ? `Edited by hand · ${parsed.reason}`
+                    ? `Edited by hand. ${parsed.reason}`
                     : "The plugin returned an invalid text span.",
               });
               return;
@@ -263,7 +263,7 @@ export function createTransactionStore(dependencies: TransactionDependencies) {
                 source: { text, from: pending.from, to: pending.from + pending.replacement.length },
                 status: "linked",
               }
-            : { pending: null, status: "manual", message: "Edited by hand · no console text was replaced." },
+            : { pending: null, status: "manual", message: "Edited by hand. No console text was replaced." },
         );
       },
       forget(id) {

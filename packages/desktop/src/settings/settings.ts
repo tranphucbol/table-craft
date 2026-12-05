@@ -54,7 +54,7 @@ export interface AppearanceSettings {
 export interface DataSettings {
   /** What a NULL cell draws. */
   readonly nullText: string;
-  /** Tint every second grid row; off by default, the selection and the row lines carry the eye (plan 130 decision 8). */
+  /** Tint every second grid row; on by default. */
   readonly stripedRows: boolean;
   /** Group the integer digits of a number column with `,`; display only. */
   readonly groupDigits: boolean;

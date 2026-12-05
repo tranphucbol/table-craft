@@ -314,7 +314,7 @@ describe.runIf(DATABASES_ENABLED)("JSON view live test", () => {
       await value.fill(REASON_BROKEN);
       await expect
         .poll(() => panel(page).getByTestId("value-json-invalid").textContent())
-        .toBe("Not valid JSON — saved as typed");
+        .toBe("Not valid JSON, saved as typed");
       await captureWindow(page, "09-edit-invalid");
       await pressChord(page, "Enter");
       await expect.poll(() => editor.getByTestId("pending-changes").textContent()).toBe("1 pending change");
