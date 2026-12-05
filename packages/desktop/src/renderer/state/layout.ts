@@ -83,7 +83,8 @@ export interface OpenTable {
   readonly groupActive?: boolean;
 }
 
-export const DEFAULT_CONSOLE_EDITOR_PERCENT = 50;
+/** Below half, because a console runs a few lines and reads many rows. */
+export const DEFAULT_CONSOLE_EDITOR_PERCENT = 40;
 export const DEFAULT_EDITOR_GROUP_WIDTH = 50;
 export const MIN_EDITOR_GROUP_PERCENT = 25;
 const MAX_EDITOR_GROUP_PERCENT = 100 - MIN_EDITOR_GROUP_PERCENT;
