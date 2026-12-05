@@ -111,7 +111,6 @@ import { LoadWarning, SettingsNotice } from "@table-craft/desktop/renderer/panes
 import { DatasourceGlyph, useBrandLogo, useDatasourceBrand } from "@table-craft/desktop/renderer/ui/brandIcons.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
 import { isRunningOn, useConsoles } from "@table-craft/desktop/renderer/state/consoles.js";
-import { ActionButton } from "@table-craft/desktop/renderer/ui/ActionButton.js";
 import { ICON_BUTTON } from "@table-craft/desktop/renderer/ui/iconButtonClasses.js";
 import {
   MENU_ITEM,
@@ -621,13 +620,9 @@ function TreeRow({
   );
 }
 
+/** Text only: the canvas beside it holds the New Data Source button (plan 130 decision 5). */
 function EmptyState() {
-  return (
-    <div className="flex flex-col items-start gap-gap px-pane-inset py-gap text-ink-muted">
-      <p>No data sources.</p>
-      <ActionButton actionId={ACTION_IDS.newDatasource} />
-    </div>
-  );
+  return <p className="px-pane-inset py-gap text-ink-muted">No data sources.</p>;
 }
 
 /** The index of the row's parent: the nearest row above it one level up. */

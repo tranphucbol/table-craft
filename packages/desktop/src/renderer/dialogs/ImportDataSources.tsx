@@ -50,6 +50,7 @@ type Step =
 
 const BROWSE_TITLE = "Import Data Sources from a File";
 const FILE_FIELD_ID = "import-datasources-file";
+const FILE_FORMATS_ID = "import-datasources-file-formats";
 const PASSPHRASE_FIELD_ID = "import-datasources-passphrase";
 interface PassphraseState {
   readonly needed: boolean;
@@ -73,7 +74,7 @@ function SourceCard({
     <button
       type="button"
       data-testid={`import-source-${source.app}`}
-      disabled={!source.found || busy}
+      disabled={busy}
       className="flex min-w-0 flex-col items-start gap-1 rounded border border-line bg-canvas p-gap text-left hover:bg-hover disabled:opacity-50 disabled:hover:bg-canvas"
       onClick={onPick}
     >
@@ -81,11 +82,31 @@ function SourceCard({
       <span>{sourceDetail(source)}</span>
       {source.locations.map((location) => (
         <span key={location} className="w-full truncate text-ink-muted" title={location}>
-          {source.found ? location : `Looked in ${location}`}
+          {location}
         </span>
       ))}
-      {source.found ? <span className="text-ink-muted">Passwords: {source.passwords}</span> : null}
+      <span className="text-ink-muted">Passwords: {source.passwords}</span>
     </button>
+  );
+}
+
+/**
+ * The apps with nothing to import, on one line: a card each would fill the dialog with dead ends.
+ * Each stays a disabled button, and its tooltip names where TableCraft looked.
+ */
+function MissingSources({ sources }: { readonly sources: readonly ImportSource[] }) {
+  if (sources.length === 0) return null;
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-cell text-ink-muted">
+      <span>Not found on this computer:</span>
+      {sources.map((source) => (
+        <span key={source.app} title={source.locations.map((location) => `Looked in ${location}`).join("\n")}>
+          <button type="button" data-testid={`import-source-${source.app}`} disabled>
+            {source.label}
+          </button>
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -313,24 +334,33 @@ function Wizard({ start }: { readonly start: ImportDataSourcesRequest | null }) 
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className={cn("flex min-h-0 flex-col", step.kind === "choose" && "h-dialog-height")}>
       <DialogHeader title="Import Data Sources" dialog="Import Data Sources" />
       <div className="flex min-h-0 flex-1 flex-col gap-gap p-gap">
         {step.kind === "source" ? (
           <>
             <p className="text-ink-muted">Copy connections from another app. Nothing in it is changed.</p>
-            <div className="grid grid-cols-2 gap-gap" data-testid="import-sources">
+            <div className="flex flex-col gap-gap" data-testid="import-sources">
               {sources === null ? (
                 <span className="text-ink-muted">Looking for other apps…</span>
               ) : (
-                sources.map((source) => (
-                  <SourceCard
-                    key={source.app}
-                    source={source}
-                    busy={busy}
-                    onPick={() => void preview({ source: source.app })}
-                  />
-                ))
+                <>
+                  {sources.some((source) => source.found) ? (
+                    <div className="grid grid-cols-2 gap-gap">
+                      {sources
+                        .filter((source) => source.found)
+                        .map((source) => (
+                          <SourceCard
+                            key={source.app}
+                            source={source}
+                            busy={busy}
+                            onPick={() => void preview({ source: source.app })}
+                          />
+                        ))}
+                    </div>
+                  ) : null}
+                  <MissingSources sources={sources.filter((source) => !source.found)} />
+                </>
               )}
             </div>
             <form
@@ -340,14 +370,12 @@ function Wizard({ start }: { readonly start: ImportDataSourcesRequest | null }) 
                 readFile(passphrase.needed ? { kind: "passphrase", passphrase: passphraseText } : { kind: "plain" });
               }}
             >
-              <label htmlFor={FILE_FIELD_ID} className="text-ink-muted">
-                From a file: a TableCraft export (.json), a TablePro export (.tablepro), a DataGrip dataSources.xml, a
-                MySQL Workbench connections.xml or Backup Connections .zip, or a Beekeeper Studio app.db
-              </label>
+              <label htmlFor={FILE_FIELD_ID}>File</label>
               <div className="flex items-center gap-cell">
                 <TextInput
                   id={FILE_FIELD_ID}
                   data-testid="import-datasources-file"
+                  aria-describedby={FILE_FORMATS_ID}
                   className="flex-1"
                   value={file}
                   onChange={(event) => {
@@ -362,6 +390,10 @@ function Wizard({ start }: { readonly start: ImportDataSourcesRequest | null }) 
                   Read
                 </Button>
               </div>
+              <p id={FILE_FORMATS_ID} className="text-ink-muted">
+                TableCraft .json, TablePro .tablepro, DataGrip dataSources.xml, MySQL Workbench connections.xml or
+                Backup Connections .zip, Beekeeper Studio app.db
+              </p>
               {passphrase.needed ? (
                 <div className="flex items-center gap-cell">
                   <label htmlFor={PASSPHRASE_FIELD_ID} className="text-ink-muted">
@@ -496,10 +528,7 @@ export function ImportDataSourcesDialog() {
         <Dialog.Overlay className={OVERLAY_CLASS} />
         <Dialog.Content
           aria-describedby={undefined}
-          className={cn(
-            CONTENT_CLASS,
-            "flex h-dialog-height max-h-[95vh] w-dialog max-w-[95vw] flex-col overflow-hidden",
-          )}
+          className={cn(CONTENT_CLASS, "flex max-h-[95vh] w-dialog max-w-[95vw] flex-col overflow-hidden")}
           onInteractOutside={(event) => event.preventDefault()}
         >
           {session === null ? null : <Wizard key={session} start={start} />}
