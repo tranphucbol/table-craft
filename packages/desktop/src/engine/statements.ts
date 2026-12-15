@@ -66,6 +66,7 @@ import type {
   TransactionState,
 } from "@table-craft/desktop/engine/protocol.js";
 import { serverTimeoutOptions } from "@table-craft/desktop/engine/serverLimit.js";
+import { contextOf } from "@table-craft/desktop/engine/sessionContext.js";
 import {
   hasLanguageService,
   inTransaction,
@@ -275,11 +276,13 @@ export function statementRunners(live: LiveContext) {
       if (moves) noteNamespace(open, namespace, switches);
       if (switches) open.switchedBy = bound.params.length === 0 ? bound.sql : null;
       if (!open.moved) open.switchedBy = null;
+      const context = !holdsCursor && statement.setsContext === true ? await contextOf(open) : undefined;
       return {
         ...summary,
         firstWindow: results.window(summary.handle, 0),
         transactionOpen: inTransaction(open.session),
         ...(namespace === undefined ? {} : { namespace }),
+        ...(context === undefined ? {} : { context }),
         ...(reconnected === undefined ? {} : { reconnected }),
       };
     } finally {

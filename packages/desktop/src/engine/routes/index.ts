@@ -11,6 +11,7 @@ import { importRoutes } from "@table-craft/desktop/engine/routes/import.js";
 import { objectsRoutes } from "@table-craft/desktop/engine/routes/objects.js";
 import { catalogRoutes } from "@table-craft/desktop/engine/routes/catalog.js";
 import { namespaceRoutes } from "@table-craft/desktop/engine/routes/namespace.js";
+import { sessionContextRoutes } from "@table-craft/desktop/engine/routes/sessionContext.js";
 import { routineRoutes } from "@table-craft/desktop/engine/routes/routine.js";
 import { completionRoutes } from "@table-craft/desktop/engine/routes/completion.js";
 import { inspectionRoutes } from "@table-craft/desktop/engine/routes/inspection.js";
@@ -39,6 +40,7 @@ export const ROUTE_GROUPS = [
   objectsRoutes,
   catalogRoutes,
   namespaceRoutes,
+  sessionContextRoutes,
   routineRoutes,
   completionRoutes,
   inspectionRoutes,
@@ -68,6 +70,7 @@ export function routesOf(connection: ConnectionContext): Routes {
     ...objectsRoutes(connection),
     ...catalogRoutes(connection),
     ...namespaceRoutes(connection),
+    ...sessionContextRoutes(connection),
     ...routineRoutes(connection),
     ...completionRoutes(connection),
     ...inspectionRoutes(connection),

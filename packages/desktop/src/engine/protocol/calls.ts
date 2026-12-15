@@ -34,6 +34,8 @@ import type {
   OpenedSession,
   SessionTarget,
   SessionsListing,
+  SessionOption,
+  SessionSetting,
   SwitchStatement,
   TransactionMode,
   TransactionState,
@@ -337,6 +339,18 @@ export interface EngineCalls extends KeyAdvancedCalls, StreamCalls, IndexCalls {
   "namespace.targets": { params: { readonly refresh?: boolean }; result: readonly Namespace[] };
   /** The plugin's statement that switches a session to `path` (decision 060). Needs `currentNamespace`. */
   "namespace.switchStatement": { params: { readonly path: readonly string[] }; result: SwitchStatement };
+  /** The session's settings other than its namespace, such as role and warehouse (decision 179). Needs `sessionContext`. */
+  "sessionContext.settings": { params: { readonly sessionId: string }; result: readonly SessionSetting[] };
+  /** The values one setting can take on this session. Needs `sessionContext`. */
+  "sessionContext.options": {
+    params: { readonly sessionId: string; readonly key: string };
+    result: readonly SessionOption[];
+  };
+  /** Sets one setting on this session only, and answers the settings as they are after. Needs `sessionContext`. */
+  "sessionContext.set": {
+    params: { readonly sessionId: string; readonly key: string; readonly value: string };
+    result: readonly SessionSetting[];
+  };
   /** Every server of the datasource, primaries first (decision 114). Needs `nodes`. */
   "server.nodes": { params: Record<never, never>; result: readonly ServerNode[] };
   /** What `node` (null: the server, or a primary) reports about itself. Needs `serverInfo`. */

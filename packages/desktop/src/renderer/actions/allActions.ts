@@ -39,6 +39,7 @@ import { LOG_ACTIONS } from "@table-craft/desktop/renderer/actions/logActions.js
 import { ROUTINE_ACTIONS } from "@table-craft/desktop/renderer/actions/routineActions.js";
 import { RUN_SETTINGS_ACTIONS } from "@table-craft/desktop/renderer/actions/runSettingsActions.js";
 import { SERVICES_ACTIONS } from "@table-craft/desktop/renderer/actions/servicesActions.js";
+import { SESSION_CONTEXT_ACTIONS } from "@table-craft/desktop/renderer/actions/sessionContextActions.js";
 import { SESSIONS_ACTIONS } from "@table-craft/desktop/renderer/actions/sessionsActions.js";
 import { SETTINGS_ACTIONS } from "@table-craft/desktop/renderer/actions/settingsActions.js";
 import { SNIPPET_ACTIONS } from "@table-craft/desktop/renderer/actions/snippetActions.js";
@@ -75,6 +76,7 @@ export const ALL_ACTIONS: readonly AnyAction[] = [
   ...SERVICES_ACTIONS,
   ...ROUTINE_ACTIONS,
   ...NAMESPACE_ACTIONS,
+  ...SESSION_CONTEXT_ACTIONS,
   ...RUN_SETTINGS_ACTIONS,
   ...NODE_ACTIONS,
   ...SERVER_ACTIONS,

@@ -23,6 +23,8 @@ export interface DropdownOption {
   readonly disabled?: boolean;
   /** Consecutive options with the same group sit under its heading. */
   readonly group?: string;
+  /** Shown muted after the label in the list, never on the trigger. */
+  readonly detail?: string;
 }
 
 interface Indexed {
@@ -61,6 +63,7 @@ function item({ option, at }: Indexed) {
         </Primitive.ItemIndicator>
       </span>
       <Primitive.ItemText>{option.label}</Primitive.ItemText>
+      {option.detail !== undefined && <span className="ml-auto pl-gap text-ink-muted">{option.detail}</span>}
     </Primitive.Item>
   );
 }
