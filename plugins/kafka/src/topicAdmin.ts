@@ -36,6 +36,30 @@ function range(count: number): number[] {
   return Array.from({ length: count }, (_, index) => index);
 }
 
+const GONE_POLL_MS = 100;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Waits, up to `timeoutMs`, until `listed` no longer names `topic`. Kafka answers DeleteTopics
+ * once the controller has the deletion; each broker drops the topic from its metadata later, so
+ * a listing straight after can still show it. Gives up quietly: the deletion itself succeeded.
+ */
+export async function untilTopicGone(
+  topic: string,
+  listed: () => Promise<readonly string[]>,
+  timeoutMs: number,
+  pause: (ms: number) => Promise<void> = delay,
+): Promise<void> {
+  for (let waited = 0; waited < timeoutMs; waited += GONE_POLL_MS) {
+    const names = await listed().catch(() => null);
+    if (names === null || !names.includes(topic)) return;
+    await pause(GONE_POLL_MS);
+  }
+}
+
 /**
  * Topic writes (Phase 4 of plan 164): each refused on a read-only session before anything is
  * sent, and none retried (decision 139). CreateTopics, CreatePartitions and DeleteTopics go to the
@@ -195,5 +219,6 @@ export class TopicAdmin {
       () => this.#admin.controllerCall("DeleteTopics", [{ name: topic }], this.#timeoutMs),
       `Kafka refused to delete ${topic}: `,
     );
+    await untilTopicGone(topic, () => this.#admin.topicNames(true), this.#timeoutMs);
   }
 }
