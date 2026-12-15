@@ -49,6 +49,7 @@ import { STREAM_REQUESTS } from "@table-craft/desktop/engine/streamRequests.js";
 
 const handle = z.string().min(1);
 const namespacePath = z.array(z.string()).min(1);
+const contextKey = z.string().min(1);
 const extractor = z.enum(EXTRACTOR_KINDS);
 const columns = z.array(index);
 const relation = z.string().min(1);
@@ -391,6 +392,15 @@ export const engineRequestSchema = z.discriminatedUnion("type", [
   z.strictObject({ id: requestId, type: z.literal("catalog.namespaces"), refresh: z.boolean().optional() }),
   z.strictObject({ id: requestId, type: z.literal("namespace.targets"), refresh: z.boolean().optional() }),
   z.strictObject({ id: requestId, type: z.literal("namespace.switchStatement"), path: namespacePath }),
+  z.strictObject({ id: requestId, type: z.literal("sessionContext.settings"), sessionId }),
+  z.strictObject({ id: requestId, type: z.literal("sessionContext.options"), sessionId, key: contextKey }),
+  z.strictObject({
+    id: requestId,
+    type: z.literal("sessionContext.set"),
+    sessionId,
+    key: contextKey,
+    value: z.string().min(1),
+  }),
   z.strictObject({ id: requestId, type: z.literal("server.nodes") }),
   z.strictObject({ id: requestId, type: z.literal("server.info"), node: z.string().min(1).nullable() }),
   z.strictObject({

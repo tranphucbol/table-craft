@@ -32,6 +32,7 @@ export const OPTIONAL_PLUGINS = [
   "duckdb",
   "kafka",
   "elasticsearch",
+  "snowflake",
 ] as const;
 type BuiltPlugin = (typeof BUILT_IN_PLUGINS)[number] | (typeof OPTIONAL_PLUGINS)[number];
 /** pg's optional libpq binding; pg only loads it when asked for `pg.native`, which no plugin does. */
@@ -195,6 +196,59 @@ function bundledKafkaDriver(id: BuiltPlugin): Plugin[] {
   ];
 }
 
+/**
+ * The cloud SDKs snowflake-sdk takes only for `PUT` and `GET` against a stage, for workload
+ * identity sign-in and for detecting the cloud it runs in, and `open` only for browser sign-in:
+ * none of which the plugin offers (decision 178). Bundled, they are four fifths of its size.
+ */
+const SNOWFLAKE_STUBBED_MODULES = /^(?:@aws-sdk\/|@aws-crypto\/|@smithy\/|@azure\/|google-auth-library$|open$)/;
+const SNOWFLAKE_STUB_ID = "\0table-craft:snowflake-unsupported";
+const SNOWFLAKE_UTIL_MODULE = /snowflake-sdk[\\/]dist[\\/]lib[\\/]util\.js$/;
+const SNOWFLAKE_DRIVER_DIRECTORY = "return __dirname;";
+const SNOWFLAKE_COMMONJS_MOMENT = "moment";
+/** CommonJS, as the driver `require`s it: any member is a function that throws when called or constructed. */
+const SNOWFLAKE_STUB = [
+  'const unsupported = () => { throw new Error("PUT and GET are not supported."); };',
+  "const member = new Proxy(unsupported, { construct: unsupported, get: () => member });",
+  "module.exports = new Proxy({}, {",
+  '  get: (_, key) => (typeof key === "symbol" || key === "__esModule" || key === "then" ? undefined : member),',
+  "});",
+].join("\n");
+
+function stubbedSnowflakeModules(id: BuiltPlugin): Plugin[] {
+  if (id !== "snowflake") return [];
+  return [
+    {
+      name: "table-craft:snowflake-unsupported-modules",
+      enforce: "pre",
+      resolveId(source, importer) {
+        if (SNOWFLAKE_STUBBED_MODULES.test(source)) return SNOWFLAKE_STUB_ID;
+        // The driver calls `require("moment")()`; the `jsnext:main` build the main fields pick is an
+        // ES module, whose namespace is not callable, so the CommonJS `main` is taken instead.
+        if (source === SNOWFLAKE_COMMONJS_MOMENT && importer !== undefined) {
+          return createRequire(importer).resolve(source);
+        }
+        return null;
+      },
+      load: (moduleId) => (moduleId === SNOWFLAKE_STUB_ID ? SNOWFLAKE_STUB : null),
+    },
+    {
+      // The driver looks for `sf_client_config.json` beside itself, through `__dirname`, which an
+      // ES module bundle does not have; without a driver directory it looks in the home folder only.
+      name: "table-craft:snowflake-driver-directory",
+      transform(code, moduleId) {
+        if (!SNOWFLAKE_UTIL_MODULE.test(moduleId)) return null;
+        if (!code.includes(SNOWFLAKE_DRIVER_DIRECTORY)) {
+          throw new Error(
+            `${moduleId} no longer returns ${SNOWFLAKE_DRIVER_DIRECTORY}; update SNOWFLAKE_DRIVER_DIRECTORY in vite.plugins.config.ts.`,
+          );
+        }
+        return { code: code.replace(SNOWFLAKE_DRIVER_DIRECTORY, "return undefined;"), map: null };
+      },
+    },
+  ];
+}
+
 function copyManifest(id: BuiltPlugin, outDir: string): Plugin {
   return {
     name: "table-craft:copy-plugin-manifest",
@@ -228,6 +282,7 @@ export default defineConfig(({ mode }) => {
       ...inlineProtos(mode),
       ...nativeBinding(mode, outDir),
       ...bundledKafkaDriver(mode),
+      ...stubbedSnowflakeModules(mode),
       copyManifest(mode, outDir),
     ],
     resolve: { alias: ALIASES, mainFields: NODE_MAIN_FIELDS, conditions: NODE_CONDITIONS },

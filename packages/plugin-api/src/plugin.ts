@@ -58,6 +58,7 @@ export const CAPABILITIES = [
   "schemaRegistry",
   "searchIndices",
   "databases",
+  "sessionContext",
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];
@@ -414,6 +415,11 @@ export interface StatementClass {
    * `SET search_path` (plan 022); the host then asks `NamespaceReader.current` again.
    */
   readonly setsNamespace?: boolean;
+  /**
+   * The statement may change a setting `SessionContext.settings` lists, such as `USE ROLE`
+   * (decision 179); the host then reads the settings again.
+   */
+  readonly setsContext?: boolean;
   /**
    * Why the statement may be slow or heavy for the server, such as `KEYS walks every key`; the
    * editor marks it and never blocks the run (decision 112). Null or absent when it is not.

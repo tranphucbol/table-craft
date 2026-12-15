@@ -304,7 +304,7 @@ describe("engine protocol", () => {
     expectTypeOf<
       Omit<
         protocol.ExecutedStatement,
-        "firstWindow" | "transactionOpen" | "namespace" | "reconnected" | "reply" | "source" | "sent"
+        "firstWindow" | "transactionOpen" | "namespace" | "context" | "reconnected" | "reply" | "source" | "sent"
       >
     >().toEqualTypeOf<ResultSummary>();
     expectTypeOf<NonNullable<protocol.ExecutedStatement["reply"]>>().toEqualTypeOf<CommandReply>();
@@ -312,9 +312,10 @@ describe("engine protocol", () => {
   });
 
   it("givenScriptTypes_whenComparedWithPluginApi_thenIdentical", () => {
-    // setsNamespace stays in the engine, which answers with the namespace itself (plan 022).
+    // setsNamespace and setsContext stay in the engine, which answers with the namespace and the
+    // settings themselves (plan 022, decision 179).
     type Classified = StatementSpan &
-      Omit<StatementClass, "setsNamespace"> & { readonly parameters: readonly SqlParameter[] };
+      Omit<StatementClass, "setsNamespace" | "setsContext"> & { readonly parameters: readonly SqlParameter[] };
     expectTypeOf<protocol.ClassifiedStatement>().toExtend<Classified>();
     expectTypeOf<Classified>().toExtend<protocol.ClassifiedStatement>();
     expectTypeOf<keyof protocol.ClassifiedStatement>().toEqualTypeOf<keyof Classified>();

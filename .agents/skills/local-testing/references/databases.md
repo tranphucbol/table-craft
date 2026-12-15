@@ -75,6 +75,16 @@ When the git-ignored `.env` names `TABLE_CRAFT_ELASTICSEARCH_REMOTE_URL` (such a
 cluster), the contract suite runs against it too, with the index filter `tc_run_*`. Touch only the
 `tc_run_*` indices the run made, and assume nothing about that cluster's health or open contexts.
 
+## Snowflake
+
+Snowflake has no container. `test:db:snowflake` runs `test/db/snowflake.test.ts` against the account
+the git-ignored `.env` names, and skips without one: `TABLE_CRAFT_SNOWFLAKE_ACCOUNT`, `_USER`,
+`_PRIVATE_KEY` (the path of a PKCS#8 key file), `_PASSPHRASE` when the key is encrypted, and
+`_WAREHOUSE` and `_ROLE`. The role must be able to create a database. Each run creates its own
+`TC_RUN_*` database, seeds it from `test/db/schema/snowflake.sql` and drops it after; a run also
+drops `TC_RUN_*` databases older than six hours. Use an X-Small warehouse with `AUTO_SUSPEND = 60`:
+every run wakes it and costs credits.
+
 ## The remote TiDB
 
 When the git-ignored `.env` names a remote TiDB (`TABLE_CRAFT_TIDB_REMOTE_HOST`, `_PORT`, `_USER`,

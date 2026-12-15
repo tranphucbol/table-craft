@@ -1,5 +1,6 @@
 import { PluginError, type DatasourcePlugin } from "@table-craft/plugin-api";
 import plugin from "@table-craft/plugin-kafka";
+import snowflake from "@table-craft/plugin-snowflake";
 import { describe, expect, it } from "vitest";
 import { PackageCheckError, runOffline } from "../../scripts/plugins/check.js";
 
@@ -26,6 +27,12 @@ describe("offline plugin smoke", () => {
     },
     SILENT_BROKER_TIMEOUT_MS,
   );
+
+  it("givenSnowflakePlugin_whenSmokedWithoutAToken_thenLoadsTheDriverAndPasses", async () => {
+    const config = () => ({ account: "offline-check", user: "OFFLINE_CHECK", authMode: "token" });
+
+    await expect(runOffline("snowflake.tgz", snowflake, config)).resolves.toBeUndefined();
+  });
 
   it("givenDriverMissingAModule_whenSmoked_thenTheCheckNamesTheModule", async () => {
     const missing = new Error("Cannot find module 'ajv'", { cause: { code: "MODULE_NOT_FOUND" } });

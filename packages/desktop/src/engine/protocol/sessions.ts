@@ -67,6 +67,19 @@ export interface SwitchStatement {
   readonly transactional: boolean;
 }
 
+/** Mirrors `SessionSetting` in plugin-api: a console setting other than its namespace, such as a role (decision 179). */
+export interface SessionSetting {
+  readonly key: string;
+  readonly label: string;
+  readonly current: string | null;
+}
+
+/** Mirrors `SessionOption` in plugin-api: one value a `SessionSetting` can take. */
+export interface SessionOption {
+  readonly value: string;
+  readonly detail: string | null;
+}
+
 /** Mirrors `ResultSummary` in core, with the first window and the session's transaction attached. */
 export interface ExecutedStatement extends ResultState {
   readonly handle: string;
@@ -81,6 +94,8 @@ export interface ExecutedStatement extends ResultState {
    * switched one (decision 048). Absent, the console keeps the namespace it had.
    */
   readonly namespace?: CurrentNamespace;
+  /** Present only when the statement may have changed a session setting, such as `USE ROLE` (decision 179). */
+  readonly context?: readonly SessionSetting[];
   /** Present when the engine replaced a lost session before running the statement (decision 054). */
   readonly reconnected?: Reconnection;
   /**

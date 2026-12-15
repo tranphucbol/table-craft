@@ -152,6 +152,7 @@ describe("listPlugins", () => {
       "oracle",
       "postgres",
       "redis",
+      "snowflake",
       "sqlite",
     ]);
     expect(plugins.find((plugin) => plugin.id === "sqlite")?.fields).toEqual([

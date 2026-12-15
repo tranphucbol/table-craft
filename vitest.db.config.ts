@@ -10,13 +10,15 @@ const TIDB_SCRATCH_SETUP = "test/support/tidbScratch.ts";
 const KAFKA_REMOTE_SETUP = "test/support/kafkaRemote.ts";
 /** The remote Elasticsearch named in `.env`, for the same reason. */
 const ELASTICSEARCH_REMOTE_SETUP = "test/support/elasticsearchRemote.ts";
+/** The Snowflake account named in `.env`, for the same reason. */
+const SNOWFLAKE_REMOTE_SETUP = "test/support/snowflakeRemote.ts";
 
 /** The contract suite against the `test/db/compose.yml` databases; `bun run test:db` starts them first. */
 export default defineConfig({
   resolve: base.resolve,
   test: {
     include: DB_TEST_FILES,
-    globalSetup: [TIDB_SCRATCH_SETUP, KAFKA_REMOTE_SETUP, ELASTICSEARCH_REMOTE_SETUP],
+    globalSetup: [TIDB_SCRATCH_SETUP, KAFKA_REMOTE_SETUP, ELASTICSEARCH_REMOTE_SETUP, SNOWFLAKE_REMOTE_SETUP],
     environment: "node",
     testTimeout: DB_TEST_TIMEOUT_MS,
     hookTimeout: DB_TEST_TIMEOUT_MS,

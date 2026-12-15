@@ -2,6 +2,7 @@ export * from "./groups.js";
 export * from "./keyAdvanced.js";
 export * from "./schemaRegistry.js";
 export * from "./searchIndices.js";
+export * from "./sessionContext.js";
 export * from "./topics.js";
 export {
   byName,

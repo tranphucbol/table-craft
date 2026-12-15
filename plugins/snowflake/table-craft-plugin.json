@@ -1,0 +1,96 @@
+{
+  "id": "snowflake",
+  "name": "Snowflake",
+  "version": "0.0.0",
+  "apiVersion": "2.6.0",
+  "entry": "index.js",
+  "capabilities": [
+    "sql",
+    "cancel",
+    "schemaTree",
+    "transactions",
+    "ddl",
+    "explain",
+    "currentNamespace",
+    "keepAlive",
+    "serverTimeout",
+    "rowLimit",
+    "sessionContext"
+  ],
+  "highlight": "postgresql",
+  "brands": [{ "id": "snowflake", "name": "Snowflake" }],
+  "connection": {
+    "fields": [
+      {
+        "key": "account",
+        "label": "Account",
+        "kind": "text",
+        "required": true,
+        "placeholder": "myorg-myaccount",
+        "hint": "Account identifier from Snowsight's Account details, such as MYORG-MYACCOUNT. The Snowsight address or the account URL work too."
+      },
+      { "key": "user", "label": "User", "kind": "text", "required": true },
+      {
+        "key": "authMode",
+        "label": "Authentication",
+        "kind": "select",
+        "default": "keyPair",
+        "options": [
+          { "value": "keyPair", "label": "Key pair" },
+          { "value": "token", "label": "Programmatic access token" },
+          { "value": "password", "label": "Password" }
+        ]
+      },
+      {
+        "key": "privateKey",
+        "label": "Private key",
+        "kind": "file",
+        "visibleWhen": { "key": "authMode", "equals": "keyPair" }
+      },
+      {
+        "key": "passphrase",
+        "label": "Key passphrase",
+        "kind": "password",
+        "secret": true,
+        "visibleWhen": { "key": "authMode", "equals": "keyPair" }
+      },
+      {
+        "key": "token",
+        "label": "Access token",
+        "kind": "password",
+        "secret": true,
+        "visibleWhen": { "key": "authMode", "equals": "token" }
+      },
+      {
+        "key": "password",
+        "label": "Password",
+        "kind": "password",
+        "secret": true,
+        "visibleWhen": { "key": "authMode", "equals": "password" }
+      },
+      { "key": "warehouse", "label": "Warehouse", "kind": "text" },
+      { "key": "role", "label": "Role", "kind": "text" },
+      { "key": "database", "label": "Database", "kind": "text" },
+      { "key": "schema", "label": "Schema", "kind": "text", "placeholder": "PUBLIC when empty" },
+      {
+        "key": "queryTag",
+        "label": "Query tag",
+        "kind": "text",
+        "default": "TableCraft",
+        "group": "advanced",
+        "hint": "Set as QUERY_TAG on every session, so QUERY_HISTORY tells TableCraft's queries apart."
+      }
+    ],
+    "url": {
+      "schemes": ["snowflake"],
+      "form": "server",
+      "parts": { "host": "account", "user": "user", "password": "password", "database": "database" },
+      "params": [
+        { "name": "warehouse", "key": "warehouse" },
+        { "name": "role", "key": "role" },
+        { "name": "db", "key": "database" },
+        { "name": "schema", "key": "schema" }
+      ]
+    }
+  }
+}

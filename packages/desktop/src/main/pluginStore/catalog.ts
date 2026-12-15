@@ -116,6 +116,14 @@ export const PLUGIN_CATALOG: readonly CatalogEntry[] = [
     schemes: [],
     approximateBytes: 200_000,
   },
+  {
+    id: "snowflake",
+    name: "Snowflake",
+    packageName: officialPackage("snowflake"),
+    brands: [{ id: "snowflake", name: "Snowflake" }],
+    schemes: ["snowflake"],
+    approximateBytes: 760_000,
+  },
 ];
 
 export function catalogEntry(id: string): CatalogEntry | undefined {

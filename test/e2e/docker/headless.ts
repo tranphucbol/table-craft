@@ -15,10 +15,11 @@
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { COMPOSE_FILE, describeSelection, stackFor, upDatabases } from "../../db/stack.js";
 import { resolveTidbTarget } from "../../db/tidbTarget.js";
-import { selectedDatabases } from "../../support/databases.js";
+import { selectedDatabases, SNOWFLAKE_KEY_BASE64_ENV, SNOWFLAKE_PRIVATE_KEY_ENV } from "../../support/databases.js";
 import { smokeSelectionProblem } from "../../support/smokeFixtures.js";
 import { parseRunArguments } from "./runner.js";
 import { resolveWorkers, WORKERS_ENV } from "./workers.js";
@@ -50,6 +51,13 @@ function runningBoxes(): number {
   return status === 0 ? stdout.split("\n").filter((line) => line !== "").length : 0;
 }
 
+/** Carries the Snowflake private key the host's environment names into the box, which has no access to its path. */
+function withSnowflakeKey(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const path = (env[SNOWFLAKE_PRIVATE_KEY_ENV] ?? "").trim().replace(/^~(?=\/)/, homedir());
+  if (path === "") return env;
+  return { ...env, [SNOWFLAKE_KEY_BASE64_ENV]: readFileSync(path).toString("base64") };
+}
+
 function quote(argument: string): string {
   return `'${argument.replaceAll("'", `'\\''`)}'`;
 }
@@ -68,7 +76,7 @@ if (target !== null) {
   console.log(describeSelection(selection));
   console.log(target.description);
 }
-const env = target === null ? base : await upDatabases(target, base, selection);
+const env = withSnowflakeKey(target === null ? base : await upDatabases(target, base, selection));
 
 const { workers, reason } = resolveWorkers(process.env[WORKERS_ENV], dockerMemoryBytes(), runningBoxes());
 console.log(reason);

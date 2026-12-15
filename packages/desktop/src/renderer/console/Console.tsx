@@ -14,6 +14,7 @@ import { Editor } from "@table-craft/desktop/renderer/console/Editor.js";
 import { NamespaceSwitcher } from "@table-craft/desktop/renderer/console/NamespaceSwitcher.js";
 import { ResultTabs } from "@table-craft/desktop/renderer/console/ResultTabs.js";
 import { RunOnPicker } from "@table-craft/desktop/renderer/console/RunOnPicker.js";
+import { SessionContextPicker } from "@table-craft/desktop/renderer/console/SessionContextPicker.js";
 import { RunSettingsButton } from "@table-craft/desktop/renderer/console/RunSettings.js";
 import { causedByRunSettings, timeoutKindOf } from "@table-craft/desktop/renderer/model/runSettings.js";
 import { RUN_SETTINGS_ACTION_IDS } from "@table-craft/desktop/renderer/actions/runSettingsActions.js";
@@ -283,6 +284,7 @@ export function Console({ consoleId }: { readonly consoleId: string }) {
               data-testid="console-datasource"
               className="flex min-w-0 items-center gap-1 overflow-hidden whitespace-pre text-ink-muted"
             >
+              {capabilities.includes("sessionContext") ? <SessionContextPicker session={session} /> : null}
               {capabilities.includes("currentNamespace") ? (
                 <span className="flex min-w-0 items-center">
                   <SchemaIcon aria-hidden className="size-icon shrink-0" />

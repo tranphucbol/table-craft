@@ -16,6 +16,7 @@ import {
   type RowRange,
   type SelectionAggregates,
   type ServerMessage,
+  type SessionSetting,
   type SortKey,
   type StatementLimit,
   type TransactionMode,
@@ -108,6 +109,7 @@ import {
 } from "@table-craft/desktop/renderer/state/executions.js";
 import { history } from "@table-craft/desktop/renderer/state/history.js";
 import { useModal, type ModalRequest } from "@table-craft/desktop/renderer/state/modal.js";
+import { useSessionContext } from "@table-craft/desktop/renderer/state/sessionContext.js";
 import {
   planTabOf,
   resultTabOf,
@@ -820,6 +822,11 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       if (reconnected !== undefined) log(id, { sql: "", message: reconnectedText(reconnected), tone: "info" });
     }
 
+    /** Keeps the role or warehouse a statement such as USE ROLE changed (decision 179). */
+    function contextNoted(sessionId: string, context: readonly SessionSetting[] | undefined): void {
+      if (context !== undefined) useSessionContext.getState().note(sessionId, context);
+    }
+
     /** The limit a console statement sends; nothing when the console has no limit. */
     function limitOf(id: string): StatementLimit {
       const current = get().consoles[id];
@@ -1297,18 +1304,22 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
         try {
           cursorsClosed(id);
           const paging = pagingFor(id);
-          const { transactionOpen, namespace, reconnected, ...executed } = await client.call("statement.execute", {
-            sessionId,
-            sql: statement.sql,
-            ...(parameters === undefined ? {} : { parameters }),
-            ...paging,
-            ...allOf(id),
-            ...limitOf(id),
-            ...nodeOf(id),
-            ...(statement.repeat === undefined ? {} : { repeat: statement.repeat }),
-          });
+          const { transactionOpen, namespace, reconnected, context, ...executed } = await client.call(
+            "statement.execute",
+            {
+              sessionId,
+              sql: statement.sql,
+              ...(parameters === undefined ? {} : { parameters }),
+              ...paging,
+              ...allOf(id),
+              ...limitOf(id),
+              ...nodeOf(id),
+              ...(statement.repeat === undefined ? {} : { repeat: statement.repeat }),
+            },
+          );
           const moved = namespaceAfter({ namespace, ...(reconnected === undefined ? {} : { reconnected }) });
           logReconnected(id, reconnected);
+          contextNoted(sessionId, context);
           const elapsed = dependencies.now() - startedAt;
           ended({
             durationMs: elapsed,
@@ -2220,16 +2231,20 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
             producedBy.set(resultId, ended.executionId);
             statementStartedAt = dependencies.now();
             const paging = pagingFor(id);
-            const { transactionOpen, namespace, reconnected, ...executed } = await client.call("statement.execute", {
-              sessionId,
-              sql: tab.sql,
-              ...(parameters === undefined ? {} : { parameters }),
-              ...paging,
-              ...allOf(id),
-              ...limitOf(id),
-              ...nodeOf(id),
-            });
+            const { transactionOpen, namespace, reconnected, context, ...executed } = await client.call(
+              "statement.execute",
+              {
+                sessionId,
+                sql: tab.sql,
+                ...(parameters === undefined ? {} : { parameters }),
+                ...paging,
+                ...allOf(id),
+                ...limitOf(id),
+                ...nodeOf(id),
+              },
+            );
             logReconnected(id, reconnected);
+            contextNoted(sessionId, context);
             const kind = statement?.kind ?? "read";
             const elapsed = dependencies.now() - statementStartedAt;
             ended({

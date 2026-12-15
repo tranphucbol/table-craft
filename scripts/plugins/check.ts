@@ -38,9 +38,13 @@ const LOOPBACK = "127.0.0.1";
  * Plugins whose driver loads code at run time through `createRequire`, which a package without
  * `node_modules` cannot answer: each connects to a server that takes the connection and never
  * answers, so the driver validates its options and encodes its first request before it gives up.
+ * Snowflake's driver runs its CommonJS modules when it loads, where a bundle's lost `__dirname` or
+ * an ES module taken for a CommonJS one fails; its connect loads the driver, then stops at the
+ * missing access token before any request.
  */
 const OFFLINE_SMOKE: Readonly<Record<string, (port: number) => unknown>> = {
   kafka: (port) => ({ bootstrapServers: `${LOOPBACK}:${String(port)}`, requestTimeout: 1 }),
+  snowflake: () => ({ account: "offline-check", user: "OFFLINE_CHECK", authMode: "token" }),
 };
 const EXPECTED_FAILURE = "connectionFailed";
 const MODULE_MISSING = /Cannot find (?:module|package)|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND/;

@@ -34,6 +34,7 @@ bun run test:db:postgres       # the same against PostgreSQL (also :oracle, :mss
 bun run test:db:redis          # the Redis plugin against 7.4, 6.2 and 5.0, standalone and Cluster
 bun run test:db:kafka          # the Kafka plugin against Kafka in docker, or the remote one in .env
 bun run test:db:elasticsearch  # Elasticsearch 8 and OpenSearch 2 in docker, and the 6.x one in .env
+bun run test:db:snowflake      # the Snowflake plugin against the account in .env; skipped without one
 bun run test:smoke             # drive the built app with Playwright
 bun run test:smoke:db          # the same against MySQL, TiDB and SQLite
 bun run test:smoke:headless    # test:smoke in a Linux container, off your screen

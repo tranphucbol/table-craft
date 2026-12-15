@@ -1,0 +1,25 @@
+{
+  "name": "@table-craft/plugin-snowflake",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Optional Snowflake datasource plugin for table-craft",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth": "./src/auth.ts",
+    "./config": "./src/config.ts",
+    "./explain": "./src/explain.ts",
+    "./failures": "./src/failures.ts",
+    "./functions": "./src/functions.ts",
+    "./introspect": "./src/introspect.ts",
+    "./language": "./src/language.ts",
+    "./session": "./src/session.ts",
+    "./sessionContext": "./src/sessionContext.ts",
+    "./values": "./src/values.ts"
+  },
+  "dependencies": {
+    "@table-craft/plugin-api": "workspace:*",
+    "snowflake-sdk": "^3.5.0"
+  }
+}

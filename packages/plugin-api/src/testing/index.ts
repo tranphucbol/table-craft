@@ -1773,6 +1773,32 @@ export function runPluginContract(plugin: DatasourcePlugin, fixture: ContractFix
       });
     });
 
+    describe.runIf(plugin.capabilities.includes("sessionContext"))("sessionContext", () => {
+      it("givenSession_whenSettingsRead_thenUniqueKeysWithLabels", async () => {
+        await withSession(plugin, fixture, async (session) => {
+          const settings = await service(session, "sessionContext").settings();
+          expect(settings.length).toBeGreaterThan(0);
+          expect(new Set(settings.map((setting) => setting.key)).size).toBe(settings.length);
+          expect(settings.every((setting) => setting.label.length > 0)).toBe(true);
+        });
+      });
+
+      it("givenCurrentValue_whenSetAgain_thenSettingsUnchanged", async () => {
+        await withSession(plugin, fixture, async (session) => {
+          const context = service(session, "sessionContext");
+          const before = await context.settings();
+          for (const setting of before) {
+            const options = await context.options(setting.key);
+            expect(new Set(options.map((option) => option.value)).size).toBe(options.length);
+            if (setting.current === null) continue;
+            expect(options.map((option) => option.value)).toContain(setting.current);
+            await context.set(setting.key, setting.current);
+          }
+          expect(await context.settings()).toEqual(before);
+        });
+      });
+    });
+
     describe.runIf(plugin.capabilities.includes("schemaTree"))("schemaTree", () => {
       function catalogFixture(): NonNullable<ContractFixture["catalog"]> {
         if (fixture.catalog === undefined) {
