@@ -51,6 +51,7 @@ breaks it.
 | `schemaRegistry`   | Lists subjects and versions of a schema registry, checks and registers schemas; answers `available: false` on a data source without a registry; requires `commands`.                                                                                                                                | `session.services.schemaRegistry`                                         |
 | `searchIndices`    | Lists indices, aliases and data streams, describes their fields, searches with a Lucene or Query DSL query, a sort and a time range, counts, draws a histogram over time and analyzes text, for the index tree and index tabs; requires `commands`, excludes `schemaTree`, `keyValue` and `topics`. | `session.services.searchIndices`                                          |
 | `databases`        | Lists connectable databases for the Manage Shown Schemas picker; requires `schemaTree` and a non-secret text field named by `url.parts.database`.                                                                                                                                                   | `session.services.databases`                                              |
+| `sessionContext`   | Lists session settings that are not a namespace, such as a role or a warehouse, with the values each may take, for pickers in the console toolbar; a statement classified `setsContext` makes the console read them again.                                                                          | `session.services.sessionContext`                                         |
 
 ### Write the default export
 
@@ -92,7 +93,7 @@ left out:
   "id": "postgres",
   "name": "PostgreSQL",
   "version": "0.0.0",
-  "apiVersion": "2.5.0",
+  "apiVersion": "2.6.0",
   "entry": "index.js",
   "capabilities": [
     "sql",
@@ -203,7 +204,7 @@ registry, instead of npm. To publish it there:
      "version": "1.0.0",
      "type": "module",
      "main": "index.js",
-     "tableCraft": { "id": "example", "apiVersion": "2.5.0" }
+     "tableCraft": { "id": "example", "apiVersion": "2.6.0" }
    }
    ```
 

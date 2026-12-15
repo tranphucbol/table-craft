@@ -33,6 +33,7 @@ import type {
   Transactions,
 } from "./plugin.js";
 import type { SchemaRegistry } from "./schemaRegistry.js";
+import type { SessionContext } from "./sessionContext.js";
 import type { ServerSessions } from "./sessions.js";
 import type { IndexBrowser } from "./searchIndices.js";
 import type { TopicBrowser } from "./topics.js";
@@ -201,6 +202,7 @@ export interface SessionServices {
   /** Present on every session of a plugin declaring it, `available: false` without a registry. */
   readonly schemaRegistry: SchemaRegistry;
   readonly searchIndices: IndexBrowser;
+  readonly sessionContext: SessionContext;
 }
 
 /** What each capability brings to a SQL language (decision 155). */
@@ -245,6 +247,7 @@ const SESSION_KEYS: Readonly<Record<SessionCapability, true>> = {
   consumerGroups: true,
   schemaRegistry: true,
   searchIndices: true,
+  sessionContext: true,
 };
 
 const LANGUAGE_KEYS: Readonly<Record<LanguageCapability, true>> = {

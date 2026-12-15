@@ -5,6 +5,7 @@ import {
   mysql,
   plsql,
   postgresql,
+  snowflake,
   sqlite,
   transactsql,
   type DialectOptions,
@@ -14,10 +15,15 @@ import { formatAligned } from "./layout.js";
 import { Lexer, separatorLineAt, wordOf, type SqlDialectOptions } from "./tokens.js";
 
 /** The `sql-formatter` dialects plugins may name (decisions 042 and 100). */
-export const FORMAT_DIALECTS = { postgresql, mysql, sqlite, plsql, transactsql, duckdb } as const satisfies Record<
-  string,
-  DialectOptions
->;
+export const FORMAT_DIALECTS = {
+  postgresql,
+  mysql,
+  sqlite,
+  plsql,
+  transactsql,
+  duckdb,
+  snowflake,
+} as const satisfies Record<string, DialectOptions>;
 
 export type FormatDialect = keyof typeof FORMAT_DIALECTS;
 
