@@ -30,6 +30,36 @@ function waiting(approvals: readonly McpApprovalView[], pendingClients: readonly
 }
 
 describe("MCP notice text", () => {
+  it("givenDatasourceProposal_whenNoticeFor_thenSaysProposesWithoutSettings", () => {
+    const proposal = {
+      id: "p1",
+      action: "create" as const,
+      targetId: null,
+      pluginId: "postgres",
+      pluginName: "PostgreSQL",
+      name: "reports",
+      config: { host: "db.internal" },
+      secretKeys: ["password"],
+    };
+    const create: McpApprovalView = {
+      ...WRITE,
+      datasourceId: "p1",
+      datasourceName: "reports",
+      sql: "",
+      kind: "other",
+      subject: "datasource",
+      destructive: null,
+      proposal,
+    };
+    const update: McpApprovalView = { ...create, proposal: { ...proposal, action: "update", targetId: "shop" } };
+
+    expect(noticeFor(waiting([create]), NOW)).toMatchObject({
+      title: "OpenCode proposes a new data source",
+      body: "On reports. Answer in TableCraft within 58 s.",
+    });
+    expect(noticeFor(waiting([update]), NOW)?.title).toBe("OpenCode proposes a data source change");
+  });
+
   it("givenNoApprovals_whenNoticeFor_thenNull", () => {
     expect(noticeFor(RUNNING, NOW)).toBeNull();
   });

@@ -3,6 +3,7 @@ import type {
   ApprovalKind,
   ApprovalSubject,
   McpApprovalView,
+  McpDatasourceProposalView,
 } from "@table-craft/desktop/settings/mcp.js";
 
 /** How long a request waits for the user before it is denied. */
@@ -33,15 +34,24 @@ export interface ApprovalRequest {
   readonly destructive: string | null;
   readonly reason: string | null;
   readonly allowable: boolean;
+  /** For a `datasource` subject, what the agent proposed. */
+  readonly proposal?: McpDatasourceProposalView;
+  /** This request's own wait; absent, the host's. */
+  readonly timeoutMs?: number;
 }
+
+/** Answers a window may give; a `datasource` proposal takes only `deny`, since Save approves it. */
+const PROPOSAL_ANSWERS: readonly ApprovalAnswer[] = ["deny"];
 
 type Granted = Pick<ApprovalRequest, "sessionId" | "datasourceId" | "kind" | "subject" | "allowable">;
 
 export interface Approvals {
   /** Resolves once the user answers, the wait runs out, or nobody can answer. */
   request(request: ApprovalRequest): Promise<ApprovalOutcome>;
-  /** False when the id is not waiting any more. */
+  /** False when the id is not waiting any more, or the answer is not one its subject takes. */
   answer(id: string, answer: ApprovalAnswer): boolean;
+  /** Allows the `datasource` approval for the proposal, once main saved it; false when none waits. */
+  settleProposal(proposalId: string): boolean;
   pending(): readonly McpApprovalView[];
   /** Whether an earlier "allow this kind" answer covers the statement. */
   allowedAlready(request: Granted): boolean;
@@ -118,6 +128,7 @@ export function createApprovals(options: ApprovalsOptions): Approvals {
       const id = `approval-${String(next)}`;
       return new Promise<ApprovalOutcome>((resolve) => {
         const askedAt = now();
+        const wait = request.timeoutMs ?? timeoutMs;
         const view: McpApprovalView = {
           id,
           clientName: request.clientName,
@@ -130,10 +141,11 @@ export function createApprovals(options: ApprovalsOptions): Approvals {
           ...(request.rerunRows === undefined ? {} : { rerunRows: request.rerunRows }),
           destructive: request.destructive,
           reason: request.reason,
-          deadline: askedAt + timeoutMs,
+          deadline: askedAt + wait,
           allowable: request.allowable,
+          ...(request.proposal === undefined ? {} : { proposal: request.proposal }),
         };
-        const timer = setTimer(() => settle(id, "timedOut"), timeoutMs);
+        const timer = setTimer(() => settle(id, "timedOut"), wait);
         waiting.set(id, { view, request, askedAt, timer, settle: resolve });
         options.onAsked?.(id, request);
         options.onChange();
@@ -142,11 +154,21 @@ export function createApprovals(options: ApprovalsOptions): Approvals {
     answer(id, answer) {
       const entry = waiting.get(id);
       if (entry === undefined) return false;
+      if (entry.request.subject === "datasource" && !PROPOSAL_ANSWERS.includes(answer)) return false;
       if (answer === "allowKind" && entry.request.allowable) {
         granted.add(grantKey(entry.request));
       }
       settle(id, answer === "deny" ? "denied" : answer === "handOff" ? "handedOff" : "allowed");
       return true;
+    },
+    settleProposal(proposalId) {
+      for (const [id, entry] of waiting) {
+        if (entry.request.subject === "datasource" && entry.request.proposal?.id === proposalId) {
+          settle(id, "allowed");
+          return true;
+        }
+      }
+      return false;
     },
     pending: () => [...waiting.values()].map((entry) => entry.view),
     allowedAlready: (request) => request.allowable && granted.has(grantKey(request)),

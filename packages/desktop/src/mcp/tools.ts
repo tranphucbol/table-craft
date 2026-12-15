@@ -19,6 +19,7 @@ import {
   readConsole,
 } from "@table-craft/desktop/mcp/consoleTools.js";
 import { openIndexFor, openTableFor, revealInExplorer } from "@table-craft/desktop/mcp/windowTools.js";
+import { createDatasourceTools, listPlugins } from "@table-craft/desktop/mcp/datasourceTools.js";
 import { MCP_INDEX_RANGES, type AgentEdit } from "@table-craft/desktop/settings/mcp.js";
 import { CATALOG_SEARCH_SCOPES, KEY_TYPES, SEARCH_QUERY_LANGUAGES } from "@table-craft/desktop/engine/protocol.js";
 import {
@@ -37,6 +38,8 @@ const MAX_SCAN_LIMIT = 1_000;
 const MATCH_ALL = "*";
 const TITLE_CHARS = 64;
 const MAX_EDITS = 50;
+const NAME_CHARS = 200;
+const URL_CHARS = 2_000;
 
 const datasource = z.string().min(1).describe("The datasource id from list_datasources.");
 const schema = z.string().min(1).describe("The schema as list_schemas names it, such as public or shop.");
@@ -53,6 +56,25 @@ const focus = z
   .optional()
   .describe("Bring TableCraft's window forward too; the user can turn this off. The tab is shown either way.");
 const consoleHandle = z.string().min(1).describe("The console handle open_in_console returned.");
+const configValue = z.union([z.string(), z.number(), z.boolean()]);
+const proposalFields = {
+  name: z.string().trim().min(1).max(NAME_CHARS).optional().describe("The name the user sees in TableCraft."),
+  url: z
+    .string()
+    .min(1)
+    .max(URL_CHARS)
+    .optional()
+    .describe("A connection URL the plugin reads, such as mysql://app@db.internal:3306/shop; config wins over it."),
+  secrets: z
+    .record(z.string(), z.string())
+    .optional()
+    .describe(
+      "Values of the plugin's secret fields, such as password. Better left out: the user types them while reviewing.",
+    ),
+  folder: z.string().max(NAME_CHARS).optional().describe("A /-separated folder, such as Docker/Staging."),
+  comment: z.string().max(REASON_CHARS).optional(),
+  reason: z.string().min(1).max(REASON_CHARS).describe("Why you propose it; the user reads this while reviewing."),
+};
 
 const TOOL_ARGUMENTS = {
   list_datasources: z.strictObject({}),
@@ -196,6 +218,23 @@ const TOOL_ARGUMENTS = {
     .refine((args) => args.from === undefined || args.to === undefined || Date.parse(args.from) < Date.parse(args.to), {
       message: "from must be before to.",
     }),
+  list_plugins: z.strictObject({}),
+  create_datasource: z.strictObject({
+    plugin: z.string().min(1).describe("The plugin id from list_plugins, such as mysql or postgres."),
+    ...proposalFields,
+    config: z
+      .record(z.string(), configValue)
+      .optional()
+      .describe("The plugin's non-secret connection fields by key, as list_plugins names them."),
+  }),
+  update_datasource: z.strictObject({
+    datasource,
+    ...proposalFields,
+    config: z
+      .record(z.string(), configValue.nullable())
+      .optional()
+      .describe("Fields to change by key; null puts a field back to its default."),
+  }),
 } as const;
 
 export type ToolName = keyof typeof TOOL_ARGUMENTS;
@@ -316,6 +355,24 @@ const TOOL_SPECS: Readonly<Record<ToolName, ToolSpec>> = {
       "Opens an index, alias or data stream of a search datasource such as Elasticsearch or OpenSearch in the user's index tab, with query, language, sort and time range in its query bar, and searches. The tab already open on that index is reused, so call it again to change the request; fields you leave out keep what the tab holds. The hits are read in the user's session and are not returned; use run_query to read them yourself. On an ask-before-reads datasource the query bar is only filled in, and the user runs it.",
     readOnly: true,
   },
+  list_plugins: {
+    title: "List plugins",
+    description:
+      "The database plugins TableCraft can connect with, and the connection fields each takes for create_datasource: key, kind, whether it is required or secret, its default and options. Optional plugins the user has not installed are listed without fields.",
+    readOnly: true,
+  },
+  create_datasource: {
+    title: "Create data source",
+    description:
+      "Proposes a new TableCraft data source. Nothing is saved by this call: the proposal opens in the user's Data Sources dialog, where they can change any field, test the connection, and save or discard it. It waits up to 5 minutes for them. When saved, it answers the new data source's id, its agent access (Ask before reads unless the user chose otherwise) and which fields the user changed. Call list_plugins first for the plugin and its field keys. Leave passwords out unless the user gave them to you; they can type them while reviewing.",
+    readOnly: false,
+  },
+  update_datasource: {
+    title: "Update data source",
+    description:
+      "Proposes changes to a data source exposed to agents, such as a new host after a server moved. Nothing changes by this call: the user reviews the changed draft in Data Sources and saves or discards it, within 5 minutes. Agent access, colour and read-only stay the user's to set.",
+    readOnly: false,
+  },
 };
 
 export interface ToolDefinition {
@@ -363,6 +420,11 @@ function targetOf(args: unknown): string | null {
     const value = given[key];
     if (typeof value === "string") return value;
   }
+  // A proposal is named by its name or plugin, never its url or config, which may hold a password.
+  for (const key of ["name", "plugin"] as const) {
+    const value = given[key];
+    if (typeof value === "string") return value;
+  }
   const schema = typeof given.schema === "string" ? given.schema : null;
   const table = typeof given.table === "string" ? given.table : null;
   if (schema !== null && table !== null) return `${schema}.${table}`;
@@ -377,6 +439,7 @@ function rowCountOf(structured: Readonly<Record<string, unknown>>): number | nul
 
 export function createTools(context: ToolContext): Tools {
   const queries = createQueryTools(context);
+  const proposals = createDatasourceTools(context);
 
   function run(name: ToolName, args: unknown, caller: Caller): Promise<ToolResult> | ToolResult {
     switch (name) {
@@ -469,6 +532,17 @@ export function createTools(context: ToolContext): Tools {
         return revealInExplorer(context, TOOL_ARGUMENTS.reveal_in_explorer.parse(args));
       case "open_index":
         return openIndexFor(context, TOOL_ARGUMENTS.open_index.parse(args));
+      case "list_plugins":
+        TOOL_ARGUMENTS.list_plugins.parse(args);
+        return listPlugins(context);
+      case "create_datasource": {
+        const { plugin, ...fields } = TOOL_ARGUMENTS.create_datasource.parse(args);
+        return proposals.createDatasource(caller, plugin, fields);
+      }
+      case "update_datasource": {
+        const { datasource: named, ...fields } = TOOL_ARGUMENTS.update_datasource.parse(args);
+        return proposals.updateDatasource(caller, named, fields);
+      }
     }
   }
 

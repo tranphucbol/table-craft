@@ -46,6 +46,7 @@ import {
   type RemovablePluginSource,
   type ReleaseNotesRequest,
   type DeleteDatasourcesRequest,
+  type DatasourceView,
   type SaveDatasourceRequest,
   type UpdateState,
   type WindowState,
@@ -78,12 +79,20 @@ const secretChange = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("keep") }),
   z.strictObject({ action: z.literal("set"), value: z.string() }),
   z.strictObject({ action: z.literal("clear") }),
+  z.strictObject({ action: z.literal("proposed") }),
 ]);
 
-const saveRequest = z.strictObject({
-  datasource: draftSchema,
-  secrets: z.record(z.string(), secretChange),
-}) satisfies z.ZodType<SaveDatasourceRequest>;
+const saveRequest = z
+  .strictObject({
+    datasource: draftSchema,
+    secrets: z.record(z.string(), secretChange),
+    proposal: z.string().min(1).optional(),
+  })
+  .refine(
+    (request) =>
+      request.proposal !== undefined || Object.values(request.secrets).every((change) => change.action !== "proposed"),
+    { message: "A proposed secret needs its proposal." },
+  ) satisfies z.ZodType<SaveDatasourceRequest>;
 
 const idRequest = z.strictObject({ id: z.string().min(1) });
 const treeItem = z.discriminatedUnion("kind", [
@@ -278,6 +287,13 @@ export interface McpChannels<Sender> {
   copyToken(): Promise<void>;
   /** A window's answer to an agent's UI request; `sender` names the window (plan 156). */
   uiAnswer(sender: Sender, requestId: number, answer: McpUiAnswer): void;
+  /**
+   * A save or test request with the held secret values of the agent proposal it names (decision
+   * 180); throws a `DatasourceError` when the proposal stopped waiting.
+   */
+  withProposal(request: SaveDatasourceRequest): SaveDatasourceRequest;
+  /** After a save: tells the agent whose proposal it was, if any. */
+  proposalSaved(request: SaveDatasourceRequest, saved: DatasourceView): void;
 }
 
 /**
@@ -392,7 +408,11 @@ export function registerIpc<Sender>(ipc: InvokeRegistrar<Sender>, options: IpcOp
   handle(INVOKE_CHANNELS.clearRegistryToken, registryRequest, ({ registryId }) =>
     plugins.clearRegistryToken(registryId),
   );
-  handle(INVOKE_CHANNELS.saveDatasource, saveRequest, (request) => service.save(request));
+  handle(INVOKE_CHANNELS.saveDatasource, saveRequest, async (request) => {
+    const saved = await service.save(options.mcp.withProposal(request));
+    options.mcp.proposalSaved(request, saved);
+    return saved;
+  });
   handle(INVOKE_CHANNELS.deleteDatasources, deleteRequest, async (request) => {
     const before = service.list().datasources.map(({ id }) => id);
     await service.delete(request);
@@ -407,7 +427,7 @@ export function registerIpc<Sender>(ipc: InvokeRegistrar<Sender>, options: IpcOp
     ({ id, databases }) => service.addDatabases(id, databases),
   );
   handle(INVOKE_CHANNELS.createDatasourceFolder, folderRequest, ({ path }) => service.createFolder(path));
-  handle(INVOKE_CHANNELS.testDatasource, saveRequest, (request) => service.test(request));
+  handle(INVOKE_CHANNELS.testDatasource, saveRequest, (request) => service.test(options.mcp.withProposal(request)));
   handle(INVOKE_CHANNELS.parseDatasourceUrl, parseUrlRequest, ({ pluginId, url }) => service.parseUrl(pluginId, url));
   handle(INVOKE_CHANNELS.datasourceUrl, idRequest, ({ id }) => service.url(id));
   const { datasourceFiles } = options;

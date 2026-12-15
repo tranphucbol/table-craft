@@ -8,6 +8,7 @@ import {
   type McpProcess,
   type McpSupervisorOptions,
 } from "@table-craft/desktop/main/mcp.js";
+import { createDatasourceProposals } from "@table-craft/desktop/main/datasourceProposals.js";
 import { createSecretStore } from "@table-craft/desktop/main/secrets.js";
 import {
   MCP_BOOT_MESSAGE,
@@ -127,6 +128,14 @@ async function supervised(patch: Partial<McpSupervisorOptions> = {}) {
     windowsOpen: () => true,
     writeClipboard: (text) => clipboard.push(text),
     askWindow: () => true,
+    proposals: createDatasourceProposals(
+      {
+        plugins: () => [],
+        list: () => ({ datasources: [] }),
+        parseUrl: () => ({ values: {}, secrets: {}, ignored: [] }),
+      },
+      () => [],
+    ),
     newToken: () => `tc_token${String((tokens += 1))}`,
     serverVersion: "1.0.0",
     log: SILENT,

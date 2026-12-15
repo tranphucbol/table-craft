@@ -611,9 +611,15 @@ export interface DatasourceList {
   readonly encryption: { readonly available: boolean; readonly reason: string | null };
 }
 
-/** What a secret field asks main to do on save. A blank field on edit is `keep`. */
+/**
+ * What a secret field asks main to do on save. A blank field on edit is `keep`; `proposed` takes the
+ * value an agent's proposal supplied, which main holds (decision 180).
+ */
 export type SecretChange =
-  { readonly action: "keep" } | { readonly action: "set"; readonly value: string } | { readonly action: "clear" };
+  | { readonly action: "keep" }
+  | { readonly action: "set"; readonly value: string }
+  | { readonly action: "clear" }
+  | { readonly action: "proposed" };
 
 /** A datasource from the dialog; `id` is absent for a new one. */
 export type DatasourceDraft = Omit<Datasource, "id"> & { readonly id?: string | undefined };
@@ -627,6 +633,8 @@ export interface DeleteDatasourcesRequest {
 export interface SaveDatasourceRequest {
   readonly datasource: DatasourceDraft;
   readonly secrets: Readonly<Record<string, SecretChange>>;
+  /** The agent proposal this draft reviews; saving it answers the agent (decision 180). */
+  readonly proposal?: string | undefined;
 }
 
 export type ConnectResult =

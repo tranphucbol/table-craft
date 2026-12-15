@@ -11,6 +11,9 @@ import {
   MCP_BOOT_MESSAGE,
   MCP_CONFIG_MESSAGE,
   MCP_CONTROL_MESSAGE,
+  MCP_DATASOURCE_ANSWER_MESSAGE,
+  MCP_DATASOURCE_RELEASE_MESSAGE,
+  MCP_DATASOURCE_REQUEST_MESSAGE,
   MCP_DATASOURCES_MESSAGE,
   MCP_ENGINE_ANSWER_MESSAGE,
   MCP_ENGINE_PORT_MESSAGE,
@@ -22,8 +25,10 @@ import {
   MCP_UI_ANSWER_MESSAGE,
   MCP_UI_REQUEST_MESSAGE,
   type AgentDatasource,
+  type DatasourceAnswer,
   type EngineAnswer,
   type McpBoot,
+  type ProposalSaved,
   type McpControl,
   type MainToMcp,
   type McpToMain,
@@ -37,6 +42,7 @@ import type { McpServerState, McpUiAnswer } from "@table-craft/desktop/settings/
 
 /** How long a window tool waits for the window to answer (decision 161). */
 export const UI_TIMEOUT_MS = 5_000;
+const MAIN_SILENT = "TableCraft did not answer the request in time. Try again.";
 
 export interface McpHostOptions {
   readonly send: (message: McpToMain) => void;
@@ -79,6 +85,9 @@ export function createMcpHost(options: McpHostOptions): McpHost {
   let allowFocus = true;
   let nextUiRequest = 0;
   const uiRequests = new Map<number, (window: number | null, answer: McpUiAnswer | null) => void>();
+  let nextMainRequest = 0;
+  const mainRequests = new Map<number, (answer: DatasourceAnswer | null) => void>();
+  const savedProposals = new Map<string, ProposalSaved>();
   const owners = createConsoleOwners();
 
   const agentLog = createAgentLog(options.log);
@@ -128,6 +137,31 @@ export function createMcpHost(options: McpHostOptions): McpHost {
           });
           options.send({ kind: MCP_UI_REQUEST_MESSAGE, requestId, target, request });
         });
+      },
+    },
+    proposals: {
+      ask(request) {
+        nextMainRequest += 1;
+        const requestId = nextMainRequest;
+        return new Promise<DatasourceAnswer>((resolve, reject) => {
+          const timer = setTimeout(() => mainRequests.get(requestId)?.(null), UI_TIMEOUT_MS);
+          mainRequests.set(requestId, (answer) => {
+            clearTimeout(timer);
+            mainRequests.delete(requestId);
+            if (answer === null) reject(new ToolFailure(MAIN_SILENT));
+            else resolve(answer);
+          });
+          options.send({ kind: MCP_DATASOURCE_REQUEST_MESSAGE, requestId, request });
+        });
+      },
+      release(proposalId) {
+        savedProposals.delete(proposalId);
+        options.send({ kind: MCP_DATASOURCE_RELEASE_MESSAGE, proposalId });
+      },
+      takeSaved(proposalId) {
+        const saved = savedProposals.get(proposalId);
+        savedProposals.delete(proposalId);
+        return saved;
       },
     },
     owners,
@@ -218,6 +252,10 @@ export function createMcpHost(options: McpHostOptions): McpHost {
         approvals.setWindows(message.open);
         gate.setWindows(message.open);
         return;
+      case "proposalSaved":
+        savedProposals.set(message.proposalId, message.saved);
+        if (!approvals.settleProposal(message.proposalId)) savedProposals.delete(message.proposalId);
+        return;
     }
   }
 
@@ -291,6 +329,9 @@ export function createMcpHost(options: McpHostOptions): McpHost {
         case MCP_UI_ANSWER_MESSAGE:
           uiRequests.get(message.requestId)?.(message.window, message.answer);
           return;
+        case MCP_DATASOURCE_ANSWER_MESSAGE:
+          mainRequests.get(message.requestId)?.(message.answer);
+          return;
         case MCP_ENGINE_PORT_MESSAGE: {
           const request = requests.get(message.requestId);
           if (request === undefined || enginePort === undefined) enginePort?.close();
@@ -315,6 +356,7 @@ export function createMcpHost(options: McpHostOptions): McpHost {
       gate.setWindows(false);
       releaseConsoles(context, owners.clear());
       for (const answer of [...uiRequests.values()]) answer(null, null);
+      for (const answer of [...mainRequests.values()]) answer(null);
       engines.closeAll();
       await listener?.close();
       listener = null;

@@ -11,6 +11,7 @@ import {
   OVERLAY_CLASS,
 } from "@table-craft/desktop/renderer/dialogs/parts.js";
 import { McpApprovalPlan } from "@table-craft/desktop/renderer/dialogs/McpApprovalPlan.js";
+import { ProposalRequest } from "@table-craft/desktop/renderer/dialogs/McpProposal.js";
 import { countdown } from "@table-craft/desktop/renderer/model/mcp.js";
 import { useApprovalPlans } from "@table-craft/desktop/renderer/state/approvalPlans.js";
 import { highlighterOf } from "@table-craft/desktop/renderer/console/Editor.js";
@@ -266,7 +267,11 @@ export function McpApprovalDialog() {
           data-testid="mcp-approval"
           className={cn(CONTENT_CLASS, "w-dialog max-w-[95vw]")}
         >
-          {first === undefined ? null : <Request key={first.id} approval={first} of={approvals.length} />}
+          {first === undefined ? null : first.proposal === undefined ? (
+            <Request key={first.id} approval={first} of={approvals.length} />
+          ) : (
+            <ProposalRequest key={first.id} approval={first} proposal={first.proposal} of={approvals.length} />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

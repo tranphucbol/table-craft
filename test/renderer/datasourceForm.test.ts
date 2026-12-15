@@ -3,20 +3,24 @@ import {
   applyParsedUrl,
   CA_FILE_UNUSED_NOTE,
   caFileNote,
+  draftFromProposal,
   draftFromView,
   draftProblems,
   duplicateDraft,
   fieldVisible,
   newDraft,
   offersSshTunnel,
+  PROPOSED_SECRET_PLACEHOLDER,
   secretPlaceholder,
   sshSecretField,
   tlsFieldsOf,
   toSaveRequest,
   uniqueName,
   withoutPassword,
+  withoutProposal,
 } from "@table-craft/desktop/renderer/model/datasourceForm.js";
 import type { SshSettings } from "@table-craft/desktop/preload/bridge.js";
+import type { McpDatasourceProposalView } from "@table-craft/desktop/settings/mcp.js";
 import { POSTGRES_PLUGIN, REDIS_PLUGIN, SQLITE_PLUGIN, view } from "./datasourceViews.js";
 
 const SAVED = view({
@@ -435,6 +439,72 @@ const REDIS_AUTH_PLUGIN = {
     },
   ],
 };
+
+describe("datasource form from an agent's proposal", () => {
+  const PROPOSAL: McpDatasourceProposalView = {
+    id: "p1",
+    action: "create",
+    targetId: null,
+    pluginId: "postgres",
+    pluginName: "PostgreSQL",
+    name: "reports",
+    folder: "Agents",
+    config: { host: "db.internal", port: 6432, sslMode: "require" },
+    secretKeys: ["password"],
+  };
+
+  it("givenCreateProposal_whenDrafted_thenDefaultsWithProposedValuesAndAskReads", () => {
+    const draft = draftFromProposal("new-0", PROPOSAL, POSTGRES_PLUGIN, undefined, "forever");
+
+    expect(draft).toMatchObject({
+      key: "new-0",
+      id: undefined,
+      name: "reports",
+      folder: "Agents",
+      agentAccess: "askReads",
+      proposal: "p1",
+      dirty: true,
+    });
+    expect(draft.values).toMatchObject({ host: "db.internal", port: "6432", sslMode: "require", user: "" });
+    expect(draft.secrets).toMatchObject({ password: { action: "proposed" }, sslKeyPassphrase: { action: "keep" } });
+    expect(secretPlaceholder(draft, "password")).toBe(PROPOSED_SECRET_PLACEHOLDER);
+    expect(toSaveRequest(draft, POSTGRES_PLUGIN)).toMatchObject({
+      proposal: "p1",
+      secrets: { password: { action: "proposed" } },
+      datasource: { agentAccess: "askReads" },
+    });
+  });
+
+  it("givenUpdateProposal_whenDrafted_thenSavedSourceWithChangesAndNullBackToDefault", () => {
+    const update: McpDatasourceProposalView = {
+      ...PROPOSAL,
+      action: "update",
+      targetId: "pg",
+      name: "pg",
+      folder: null,
+      config: { sslMode: null, database: "orders" },
+      secretKeys: [],
+    };
+
+    const draft = draftFromProposal("pg", update, POSTGRES_PLUGIN, SAVED, "forever");
+
+    expect(draft).toMatchObject({ id: "pg", key: "pg", folder: "", color: "red", agentAccess: "off" });
+    expect(draft.values).toMatchObject({ host: "db", port: "55432", sslMode: "disable", database: "orders" });
+    expect(draft.secrets).toMatchObject({ password: { action: "keep" } });
+  });
+
+  it("givenProposalGone_whenWithoutProposal_thenProposedSecretsBlankAndOrdinarySave", () => {
+    const draft = draftFromProposal("new-0", PROPOSAL, POSTGRES_PLUGIN, undefined, "forever");
+
+    const own = withoutProposal(draft);
+
+    expect(own.proposal).toBeUndefined();
+    expect(own.secrets).toMatchObject({ password: { action: "keep" } });
+    expect(own.values).toEqual(draft.values);
+    expect(toSaveRequest(own, POSTGRES_PLUGIN)).not.toHaveProperty("proposal");
+    expect(withoutProposal(own)).toBe(own);
+  });
+});
 
 describe("datasource form authentication", () => {
   it("givenNoAuth_whenSaved_thenNoUsernamePasswordModeOrValueSent", () => {
