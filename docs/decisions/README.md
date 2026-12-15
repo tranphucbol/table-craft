@@ -172,3 +172,4 @@ started, not when it is merged.
 | 177 | [Discovered databases are selected, session-only siblings](177-discovered-databases-are-selected-session-only-siblings.md)                                             |
 | 178 | [The Snowflake plugin bundles the official driver without file transfer](178-the-snowflake-plugin-bundles-the-official-driver-without-file-transfer.md)                |
 | 179 | [Session settings that are not namespaces are a capability](179-session-settings-that-are-not-namespaces-are-a-capability.md)                                          |
+| 180 | [Agents propose datasources, and the user saves them](180-agents-propose-datasources-and-the-user-saves-them.md)                                                       |

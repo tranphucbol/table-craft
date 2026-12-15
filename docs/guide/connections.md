@@ -27,6 +27,9 @@ connection URL into the URL row or into **Host**, such as
 SQL Server also takes a JDBC URL, and SQLite a file path. **Copy as URL** in a data source's context
 menu gives you the URL back, without the password.
 
+An AI agent can also fill in a data source for you to check and save; see
+[Let an agent set up a connection](agents.md#let-an-agent-set-up-a-connection).
+
 ## Passwords
 
 Each password has a save mode:
