@@ -35,7 +35,7 @@ Read a reference only when the step needs it:
 `test:db` starts MySQL, TiDB and MariaDB (decision 099). `TABLE_CRAFT_DATABASES`, a comma list of
 `mysql`, `tidb`, `mariadb`, `postgres`, `oracle`, `mssql`, `redis`, `etcd`, `kafka`, `elasticsearch` or `all`, picks the servers
 `test/db/up.ts` starts and the suites that run; `test:db:postgres`, `test:db:oracle`,
-`test:db:mssql`, `test:db:redis`, `test:db:etcd`, `test:db:kafka`, `test:db:elasticsearch`, `test:db:mariadb` and `test:db:all` set it. SQLite always runs.
+`test:db:mssql`, `test:db:redis`, `test:db:etcd`, `test:db:kafka`, `test:db:elasticsearch`, `test:db:snowflake` (the account in `.env`, no container), `test:db:mariadb` and `test:db:all` set it. SQLite always runs.
 Run the suite of every plugin you touched.
 
 ## 2. Prepare

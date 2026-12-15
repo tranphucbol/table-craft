@@ -9,6 +9,7 @@ import {
   siOpensearch,
   siPostgresql,
   siRedis,
+  siSnowflake,
   siSqlite,
   siTidb,
 } from "simple-icons";
@@ -47,6 +48,7 @@ export const BRAND_GLYPHS: Readonly<Record<string, BrandGlyph>> = {
   [siDuckdb.slug]: siDuckdb,
   [siElasticsearch.slug]: siElasticsearch,
   [siOpensearch.slug]: siOpensearch,
+  [siSnowflake.slug]: siSnowflake,
   [ORACLE_GLYPH.slug]: ORACLE_GLYPH,
   [SQL_SERVER_GLYPH.slug]: SQL_SERVER_GLYPH,
 };

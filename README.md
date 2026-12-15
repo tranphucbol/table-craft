@@ -45,6 +45,7 @@ https://github.com/user-attachments/assets/9aec53fe-6fcd-40dc-ab79-4fe0cacb6dc4
 | [DuckDB](docs/guide/duckdb.md)                           | [![npm](https://img.shields.io/npm/v/@tablecraft-app/plugin-duckdb-darwin-arm64?label=npm)](https://www.npmjs.com/search?q=%40tablecraft-app%2Fplugin-duckdb) | [v1.28.0](https://github.com/tranphucbol/table-craft/releases/tag/v1.28.0) |
 | [Apache Kafka](docs/guide/kafka.md)                      | [![npm](https://img.shields.io/npm/v/@tablecraft-app/plugin-kafka?label=npm)](https://www.npmjs.com/package/@tablecraft-app/plugin-kafka)                     | [v1.41.0](https://github.com/tranphucbol/table-craft/releases/tag/v1.41.0) |
 | [Elasticsearch, OpenSearch](docs/guide/elasticsearch.md) | [![npm](https://img.shields.io/npm/v/@tablecraft-app/plugin-elasticsearch?label=npm)](https://www.npmjs.com/package/@tablecraft-app/plugin-elasticsearch)     | [v1.42.0](https://github.com/tranphucbol/table-craft/releases/tag/v1.42.0) |
+| [Snowflake](docs/guide/snowflake.md)                     | [![npm](https://img.shields.io/npm/v/@tablecraft-app/plugin-snowflake?label=npm)](https://www.npmjs.com/package/@tablecraft-app/plugin-snowflake)             | Next release                                                               |
 
 In the box means the plugin ships inside the app and works offline; the others download from npm the
 first time you add such a data source ([Plugins](docs/guide/plugins.md)).
@@ -85,7 +86,7 @@ first time you add such a data source ([Plugins](docs/guide/plugins.md)).
   15 minutes with a histogram, Lucene or query DSL, mappings, analyzers and a Dev Tools console.
 - [Plugins for any database](docs/guide/plugins.md): every database is a plugin, loaded the same way yours would be.
   SQLite and MySQL come in the box; PostgreSQL, Oracle, SQL Server, [DuckDB](docs/guide/duckdb.md), Redis, etcd,
-  Kafka and Elasticsearch download the first time you need them.
+  Kafka, Elasticsearch and [Snowflake](docs/guide/snowflake.md) download the first time you need them.
 
 ## Install
 
@@ -162,13 +163,12 @@ search and a light and dark theme.
 - [DuckDB](docs/guide/duckdb.md): database files, Parquet and CSV files, file locks and transactions.
 - [Apache Kafka](docs/guide/kafka.md): topics, messages, consumer groups and the Schema Registry.
 - [Elasticsearch and OpenSearch](docs/guide/elasticsearch.md): the index tree, time-first search, mappings and Dev Tools.
+- [Snowflake](docs/guide/snowflake.md): key-pair sign-in, roles and warehouses, and what runs without a warehouse.
 
 **Customising**
 
-- [Search Everywhere and shortcuts](docs/guide/shortcuts.md): Search Everywhere, Find Action and
-  the keymap.
-- [Settings and appearance](docs/guide/settings.md): the Settings dialog and every field of
-  `settings.json`.
+- [Search Everywhere and shortcuts](docs/guide/shortcuts.md): Search Everywhere, Find Action and the keymap.
+- [Settings and appearance](docs/guide/settings.md): the Settings dialog and every field of `settings.json`.
 - [Themes](docs/guide/themes.md): the bundled themes and where they come from.
 
 **Extending**

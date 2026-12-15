@@ -183,6 +183,7 @@ export function stackFor(
 ): Stack {
   const profiles = databases.flatMap((id) => {
     if (id === "kafka") return kafkaRemoteBootstrap(env) === null ? [id] : [];
+    if (id === "snowflake") return [];
     if (id !== "tidb") return [id];
     return target.remote ? [] : [TIDB_PROFILE];
   });

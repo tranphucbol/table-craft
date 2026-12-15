@@ -146,6 +146,12 @@ export default defineConfig({
         find: "@table-craft/plugin-elasticsearch",
         replacement: resolve(WORKSPACE_ROOT, "plugins/elasticsearch/src/index.ts"),
       },
+      // The Snowflake plugin's parts, which its unit tests drive without an account (plan 170).
+      {
+        find: /^@table-craft\/plugin-snowflake\/(\w+)$/,
+        replacement: resolve(WORKSPACE_ROOT, "plugins/snowflake/src/$1.ts"),
+      },
+      { find: "@table-craft/plugin-snowflake", replacement: resolve(WORKSPACE_ROOT, "plugins/snowflake/src/index.ts") },
       // The DuckDB plugin's parts, which its unit tests drive on an in-memory database (plan 152).
       {
         find: /^@table-craft\/plugin-duckdb\/(\w+)$/,

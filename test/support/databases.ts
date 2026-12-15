@@ -44,6 +44,7 @@ export const DATABASE_IDS = [
   "etcd",
   "kafka",
   "elasticsearch",
+  "snowflake",
 ] as const;
 export type DatabaseId = (typeof DATABASE_IDS)[number];
 export const DATABASES_ENV = "TABLE_CRAFT_DATABASES";
@@ -518,6 +519,44 @@ export const WITHOUT_ETCD = !databaseEnabled("etcd");
 export const WITHOUT_KAFKA = !databaseEnabled("kafka");
 /** The Elasticsearch suites and scenarios skip unless `TABLE_CRAFT_DATABASES` selects it. */
 export const WITHOUT_ELASTICSEARCH = !databaseEnabled("elasticsearch");
+
+/**
+ * Snowflake has no container, so its suite runs only against the account the git-ignored `.env`
+ * names (decision 178): every key starts with this prefix.
+ */
+export const SNOWFLAKE_ENV_PREFIX = "TABLE_CRAFT_SNOWFLAKE_";
+const SNOWFLAKE_KEYS = {
+  account: "TABLE_CRAFT_SNOWFLAKE_ACCOUNT",
+  user: "TABLE_CRAFT_SNOWFLAKE_USER",
+  privateKey: "TABLE_CRAFT_SNOWFLAKE_PRIVATE_KEY",
+  passphrase: "TABLE_CRAFT_SNOWFLAKE_PASSPHRASE",
+  token: "TABLE_CRAFT_SNOWFLAKE_TOKEN",
+  warehouse: "TABLE_CRAFT_SNOWFLAKE_WAREHOUSE",
+  role: "TABLE_CRAFT_SNOWFLAKE_ROLE",
+} as const;
+export const SNOWFLAKE_PRIVATE_KEY_ENV = SNOWFLAKE_KEYS.privateKey;
+/**
+ * The private key's contents, base64, for the headless box: it cannot read the host's home, so
+ * `test/e2e/docker/headless.ts` reads the key there and the live test writes it back to a file.
+ */
+export const SNOWFLAKE_KEY_BASE64_ENV = "TABLE_CRAFT_SNOWFLAKE_PRIVATE_KEY_BASE64";
+/** Every database the suite creates starts with this, so it never touches one it did not make. */
+export const SNOWFLAKE_SCRATCH_PREFIX = "TC_RUN_";
+
+/**
+ * The plugin's config for the account the environment names: key pair when it names a private
+ * key, else a programmatic access token; null when it names neither.
+ */
+export function snowflakeConfig(env: NodeJS.ProcessEnv = process.env): Readonly<Record<string, string>> | null {
+  const read = (key: keyof typeof SNOWFLAKE_KEYS): string => (env[SNOWFLAKE_KEYS[key]] ?? "").trim();
+  if (read("account") === "" || read("user") === "") return null;
+  const shared = { account: read("account"), user: read("user"), warehouse: read("warehouse"), role: read("role") };
+  if (read("privateKey") !== "") {
+    return { ...shared, authMode: "keyPair", privateKey: read("privateKey"), passphrase: read("passphrase") };
+  }
+  if (read("token") !== "") return { ...shared, authMode: "token", token: read("token") };
+  return null;
+}
 
 /** Whether a scenario on a datasource of `pluginId` skips, because its server is not selected. */
 export function serverSkipped(pluginId: string): boolean {

@@ -34,11 +34,14 @@ launch. The other databases are plugins TableCraft downloads from npm when you n
 - Elasticsearch and OpenSearch, about 200 KB, as
   [`@tablecraft-app/plugin-elasticsearch`](https://www.npmjs.com/package/@tablecraft-app/plugin-elasticsearch).
   See [Elasticsearch and OpenSearch](elasticsearch.md).
+- Snowflake, about 760 KB, as
+  [`@tablecraft-app/plugin-snowflake`](https://www.npmjs.com/package/@tablecraft-app/plugin-snowflake).
+  See [Snowflake](snowflake.md).
 
 ### Download a plugin
 
-**Data Sources +** lists PostgreSQL, Redis, Oracle, SQL Server, etcd, DuckDB, Apache Kafka and
-Elasticsearch with **Download**. Choose one to see the download's progress, then the connection
+**Data Sources +** lists PostgreSQL, Redis, Oracle, SQL Server, etcd, DuckDB, Apache Kafka,
+Elasticsearch and Snowflake with **Download**. Choose one to see the download's progress, then the connection
 form.
 
 ![Plugins on demand](../media/plugins.gif)

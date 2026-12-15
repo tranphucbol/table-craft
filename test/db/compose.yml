@@ -653,6 +653,13 @@ services:
       TABLE_CRAFT_OPENSEARCH_HOST: opensearch
       TABLE_CRAFT_OPENSEARCH_PORT: "9200"
       TABLE_CRAFT_ELASTICSEARCH_REMOTE_URL: ${TABLE_CRAFT_ELASTICSEARCH_REMOTE_URL:-}
+      # Plan 170's live test signs in to the Snowflake account the host's environment names.
+      TABLE_CRAFT_SNOWFLAKE_ACCOUNT: ${TABLE_CRAFT_SNOWFLAKE_ACCOUNT:-}
+      TABLE_CRAFT_SNOWFLAKE_USER: ${TABLE_CRAFT_SNOWFLAKE_USER:-}
+      TABLE_CRAFT_SNOWFLAKE_WAREHOUSE: ${TABLE_CRAFT_SNOWFLAKE_WAREHOUSE:-}
+      TABLE_CRAFT_SNOWFLAKE_ROLE: ${TABLE_CRAFT_SNOWFLAKE_ROLE:-}
+      TABLE_CRAFT_SNOWFLAKE_PASSPHRASE: ${TABLE_CRAFT_SNOWFLAKE_PASSPHRASE:-}
+      TABLE_CRAFT_SNOWFLAKE_PRIVATE_KEY_BASE64: ${TABLE_CRAFT_SNOWFLAKE_PRIVATE_KEY_BASE64:-}
       TABLE_CRAFT_DATABASES: ${TABLE_CRAFT_DATABASES:-}
       TABLE_CRAFT_EVIDENCE_DIR: ${TABLE_CRAFT_EVIDENCE_DIR:-}
     volumes:
@@ -671,6 +678,7 @@ services:
       - node-modules-duckdb:/work/plugins/duckdb/node_modules
       - node-modules-kafka:/work/plugins/kafka/node_modules
       - node-modules-elasticsearch:/work/plugins/elasticsearch/node_modules
+      - node-modules-snowflake:/work/plugins/snowflake/node_modules
       - bun-cache:/root/.bun/install/cache
       - electron-cache:/root/.cache/electron
 
@@ -786,6 +794,7 @@ volumes:
   node-modules-duckdb:
   node-modules-kafka:
   node-modules-elasticsearch:
+  node-modules-snowflake:
   # Downloads only, shared by every checkout; node_modules stay per checkout.
   bun-cache:
     name: table-craft-e2e-bun-cache

@@ -136,7 +136,7 @@ describe("database selector (decision 099)", () => {
       services: ["mysql", "mysql-tls", "mariadb"],
     });
     expect(describeSelection(databases, {})).toBe(
-      `Databases: mysql, tidb, mariadb (from ${DATABASES_ENV} unset, the normal flow); not started: postgres, oracle, mssql, redis, etcd, kafka, elasticsearch`,
+      `Databases: mysql, tidb, mariadb (from ${DATABASES_ENV} unset, the normal flow); not started: postgres, oracle, mssql, redis, etcd, kafka, elasticsearch, snowflake`,
     );
   });
 
@@ -207,7 +207,7 @@ describe("database selector (decision 099)", () => {
 
   it("givenUnknownDatabaseInSelector_whenUp_thenErrorNamesKnownIds", () => {
     expect(() => selectedDatabases({ [DATABASES_ENV]: "mysql,sybase" })).toThrow(
-      `${DATABASES_ENV} names sybase, which is not a test database; list any of mysql, tidb, mariadb, postgres, oracle, mssql, redis, etcd, kafka, elasticsearch, all, separated by commas.`,
+      `${DATABASES_ENV} names sybase, which is not a test database; list any of mysql, tidb, mariadb, postgres, oracle, mssql, redis, etcd, kafka, elasticsearch, snowflake, all, separated by commas.`,
     );
   });
 });

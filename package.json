@@ -43,6 +43,7 @@
     "test:db:etcd": "TABLE_CRAFT_DATABASES=etcd bun run test:db",
     "test:db:kafka": "TABLE_CRAFT_DATABASES=kafka bun run test:db",
     "test:db:elasticsearch": "TABLE_CRAFT_DATABASES=elasticsearch bun run test:db",
+    "test:db:snowflake": "TABLE_CRAFT_DATABASES=snowflake bun run test:db",
     "test:db:all": "TABLE_CRAFT_DATABASES=all bun run test:db",
     "readme:media": "TABLE_CRAFT_DATABASES=postgres,redis bun test/db/up.ts && bun run --filter '@table-craft/desktop' build && TABLE_CRAFT_SMOKE=1 TABLE_CRAFT_README_MEDIA=1 vitest run test/readme --no-file-parallelism",
     "demo:video": "bun scripts/demo-video/make.ts",

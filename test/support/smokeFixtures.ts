@@ -123,6 +123,7 @@ const SERVICES_OF: Readonly<Record<DatabaseId, readonly SeededService[]>> = {
   etcd: ETCD_SERVICES,
   kafka: [],
   elasticsearch: [],
+  snowflake: [],
 };
 
 export function servicesOf(databases: readonly DatabaseId[]): SeededService[] {
