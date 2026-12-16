@@ -33,7 +33,7 @@
     {
       "key": "connectionFieldSchema",
       "kind": "addition",
-      "reason": "Gains the optional visibleWhen, whose equals may also be a list of a select's values, and the optional hint; every field valid before still parses the same (decision 112, plan 133)."
+      "reason": "Gains the optional visibleWhen, whose equals may also be a list of a select's values, and the optional hint, then the optional passphraseOf (decision 181); every field valid before still parses the same (decision 112, plan 133)."
     },
     {
       "key": "connectionUrlSchema",
@@ -43,7 +43,7 @@
     {
       "key": "pluginManifestSchema",
       "kind": "addition",
-      "reason": "Widens through CAPABILITIES (rowLimit, which requires sql; topics, consumerGroups and schemaRegistry, which require commands, topics excluding schemaTree and keyValue, consumerGroups and schemaRegistry requiring topics; searchIndices, which requires commands and excludes schemaTree, keyValue and topics; databases, which requires a non-secret text field named by connection.url.parts.database; sessionContext), visibleWhen (and its list of values), hint and sets above; every manifest valid before still parses the same."
+      "reason": "Widens through CAPABILITIES (rowLimit, which requires sql; topics, consumerGroups and schemaRegistry, which require commands, topics excluding schemaTree and keyValue, consumerGroups and schemaRegistry requiring topics; searchIndices, which requires commands and excludes schemaTree, keyValue and topics; databases, which requires a non-secret text field named by connection.url.parts.database; sessionContext), visibleWhen (and its list of values), hint, passphraseOf and sets above; every manifest valid before still parses the same."
     },
     {
       "key": "NamespaceStatementForm",

@@ -341,6 +341,23 @@ describe("pluginManifestSchema hint", () => {
   });
 });
 
+describe("pluginManifestSchema passphraseOf", () => {
+  const KEY = { key: "privateKey", label: "Private key", kind: "file" };
+  const PASSPHRASE = { key: "passphrase", label: "Key passphrase", kind: "password", secret: true };
+  const parses = (fields: readonly unknown[]): boolean =>
+    pluginManifestSchema.safeParse({ ...VALID_MANIFEST, connection: { fields } }).success;
+
+  it("givenSecretNamingAKeyFile_whenParsed_thenAccepted", () => {
+    expect(parses([KEY, { ...PASSPHRASE, passphraseOf: "privateKey" }])).toBe(true);
+  });
+
+  it("givenMissingFileOrPlainField_whenParsed_thenRejected", () => {
+    expect(parses([{ ...PASSPHRASE, passphraseOf: "privateKey" }])).toBe(false);
+    expect(parses([HOST, { ...PASSPHRASE, passphraseOf: "host" }])).toBe(false);
+    expect(parses([KEY, { ...PASSPHRASE, secret: false, passphraseOf: "privateKey" }])).toBe(false);
+  });
+});
+
 describe("pluginManifestSchema visibleWhen", () => {
   const MODE = {
     key: "mode",

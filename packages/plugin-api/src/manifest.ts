@@ -54,6 +54,11 @@ export const connectionFieldSchema = z.strictObject({
       equals: z.union([z.string(), z.boolean(), z.array(z.string()).min(1)]),
     })
     .optional(),
+  /**
+   * Makes this secret the passphrase of the private key in the `file` field it names, so main asks
+   * for it only when that key is encrypted, the way it treats `tls.keyPassphrase` (decision 181).
+   */
+  passphraseOf: z.string().regex(FIELD_KEY).optional(),
 });
 
 export type ConnectionField = z.infer<typeof connectionFieldSchema>;
@@ -207,6 +212,16 @@ function visibilityFieldsDeclared(connection: { readonly fields: readonly Connec
   });
 }
 
+/** Every `passphraseOf` is on a secret `password` field and names another field of kind `file`. */
+function passphraseFieldsDeclared(connection: { readonly fields: readonly ConnectionField[] }): boolean {
+  return connection.fields.every((field) => {
+    const keyFile = field.passphraseOf;
+    if (keyFile === undefined) return true;
+    const target = connection.fields.find((candidate) => candidate.key === keyFile);
+    return field.kind === "password" && field.secret === true && target !== undefined && target.kind === "file";
+  });
+}
+
 /** Every scheme `url.sets` keys is one of `url.schemes`, and every value it sets is a declared field's. */
 function urlSetsDeclared(connection: {
   readonly fields: readonly ConnectionField[];
@@ -278,6 +293,10 @@ export const pluginManifestSchema = z
       .refine(visibilityFieldsDeclared, {
         message:
           "visibleWhen names a field the form does not declare, the field itself, or one that is not a select or checkbox, or compares it with a value of the wrong type or a list holding a value the select does not offer",
+        path: ["fields"],
+      })
+      .refine(passphraseFieldsDeclared, {
+        message: "passphraseOf belongs on a secret password field and names another field of kind file",
         path: ["fields"],
       })
       .refine(urlSetsDeclared, {

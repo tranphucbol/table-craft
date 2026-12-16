@@ -2,7 +2,7 @@
   "id": "snowflake",
   "name": "Snowflake",
   "version": "0.0.0",
-  "apiVersion": "2.6.0",
+  "apiVersion": "2.7.0",
   "entry": "index.js",
   "capabilities": [
     "sql",
@@ -52,7 +52,8 @@
         "label": "Key passphrase",
         "kind": "password",
         "secret": true,
-        "visibleWhen": { "key": "authMode", "equals": "keyPair" }
+        "visibleWhen": { "key": "authMode", "equals": "keyPair" },
+        "passphraseOf": "privateKey"
       },
       {
         "key": "token",

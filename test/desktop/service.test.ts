@@ -1029,6 +1029,43 @@ describe("datasource service client key", () => {
   });
 });
 
+describe("datasource service key passphrase field (decision 181)", () => {
+  const PRIVATE_KEY = "/home/me/.snowflake/rsa_key.p8";
+  const SNOWFLAKE_DRAFT: DatasourceDraft = {
+    ...PG_DRAFT,
+    name: "Warehouse",
+    pluginId: "snowflake",
+    config: { account: "myorg-myaccount", user: "MAI_TRAN", authMode: "keyPair", privateKey: PRIVATE_KEY },
+    secretModes: {},
+  };
+  const ENCRYPTED_PKCS8 = "-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----\n";
+  const PLAIN_PKCS8 = "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n";
+
+  it("givenUnencryptedKeyAndNoPassphraseStored_whenConnect_thenNothingAsked", async () => {
+    const { dependencies, service: datasources } = await service({ keyFiles: { [PRIVATE_KEY]: PLAIN_PKCS8 } });
+    const saved = await datasources.save(saving(SNOWFLAKE_DRAFT));
+
+    expect(await datasources.connect(saved.id, {}, WINDOW)).toEqual({ status: "connected" });
+    expect(bootedConfig(dependencies)).not.toHaveProperty("config.passphrase");
+  });
+
+  it("givenEncryptedKeyAndNoPassphraseStored_whenConnect_thenAsksForIt", async () => {
+    const { service: datasources } = await service({ keyFiles: { [PRIVATE_KEY]: ENCRYPTED_PKCS8 } });
+    const saved = await datasources.save(saving(SNOWFLAKE_DRAFT));
+
+    expect(await datasources.connect(saved.id, {}, WINDOW)).toEqual({ status: "needsSecrets", keys: ["passphrase"] });
+  });
+
+  it("givenTokenAuthentication_whenConnect_thenAsksForTheTokenOnly", async () => {
+    const { service: datasources } = await service({ keyFiles: { [PRIVATE_KEY]: ENCRYPTED_PKCS8 } });
+    const saved = await datasources.save(
+      saving({ ...SNOWFLAKE_DRAFT, config: { ...SNOWFLAKE_DRAFT.config, authMode: "token" } }),
+    );
+
+    expect(await datasources.connect(saved.id, {}, WINDOW)).toEqual({ status: "needsSecrets", keys: ["token"] });
+  });
+});
+
 describe("datasource tree order (plan 136)", () => {
   const PATH = `${DIRECTORY}/${DATASOURCES_FILE}`;
   const stored = (files: ReturnType<typeof memoryFiles>) =>
