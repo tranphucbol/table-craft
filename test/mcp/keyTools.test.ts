@@ -6,7 +6,7 @@ import type { AgentEngine, AgentEngines, SessionMode } from "@table-craft/deskto
 import type { AgentDatasource } from "@table-craft/desktop/mcp/messages.js";
 import { createTools } from "@table-craft/desktop/mcp/tools.js";
 import type { ToolContext } from "@table-craft/desktop/mcp/toolKit.js";
-import { agentCaller, textOf, waitingApproval } from "../support/mcpHarness.js";
+import { agentCaller, NO_PROPOSALS, textOf, waitingApproval } from "../support/mcpHarness.js";
 
 const CACHE: AgentDatasource = { id: "cache", name: "Cache", pluginId: "redis", comment: null, access: "askReads" };
 const KEY = "user:1";
@@ -64,6 +64,7 @@ function keyHarness(datasource: AgentDatasource = CACHE) {
       () => clock,
     ),
     windows: { ask: () => Promise.resolve({ status: "gone" }) },
+    proposals: NO_PROPOSALS,
     owners: createConsoleOwners(),
     allowFocus: () => true,
   };

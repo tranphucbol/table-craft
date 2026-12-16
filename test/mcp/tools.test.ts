@@ -58,6 +58,9 @@ describe("MCP tools", () => {
       "open_table",
       "reveal_in_explorer",
       "open_index",
+      "list_plugins",
+      "create_datasource",
+      "update_datasource",
     ]);
     for (const tool of TOOL_DEFINITIONS) {
       expect(tool.inputSchema.type).toBe("object");
@@ -71,6 +74,7 @@ describe("MCP tools", () => {
       "open_table",
       "reveal_in_explorer",
       "open_index",
+      "list_plugins",
     ])
       expect(TOOL_DEFINITIONS.find((tool) => tool.name === name)?.annotations.readOnlyHint).toBe(true);
   });

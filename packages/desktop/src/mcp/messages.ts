@@ -2,6 +2,7 @@ import type { ServerSeen } from "@table-craft/desktop/engine/protocol.js";
 import type { LogRecord } from "@table-craft/desktop/log/record.js";
 import type {
   AgentAccess,
+  McpDatasourceProposalView,
   McpKnownClient,
   McpStatus,
   McpUiAnswer,
@@ -34,6 +35,12 @@ export const MCP_UI_REQUEST_MESSAGE = "mcp.uiRequest";
 export const MCP_UI_ANSWER_MESSAGE = "mcp.uiAnswer";
 /** MCP host → main: what a server said of itself when an agent session opened (decision 131). */
 export const MCP_SERVER_SEEN_MESSAGE = "mcp.server-seen";
+/** MCP host → main: the plugins agents may propose, or a data source proposal to hold (decision 180). */
+export const MCP_DATASOURCE_REQUEST_MESSAGE = "mcp.datasourceRequest";
+/** Main → MCP host: the answer to a `mcp.datasourceRequest`. */
+export const MCP_DATASOURCE_ANSWER_MESSAGE = "mcp.datasourceAnswer";
+/** MCP host → main: a proposal stopped waiting; main drops it and its secret values. */
+export const MCP_DATASOURCE_RELEASE_MESSAGE = "mcp.datasourceRelease";
 export const MCP_LOG_MESSAGE = "mcp.log";
 export const MCP_SHUTDOWN_MESSAGE = "mcp.shutdown";
 
@@ -73,7 +80,72 @@ export interface McpBoot extends McpConfig {
   readonly windows: boolean;
 }
 
-export type McpControl = McpUserControl | { readonly action: "windows"; readonly open: boolean };
+export type ProposalValue = string | number | boolean;
+
+/** A data source as an agent proposed it, validated by main against the plugin's manifest. */
+export interface AgentProposal {
+  readonly action: "create" | "update";
+  /** For an update, the exposed data source it changes. */
+  readonly targetId: string | null;
+  /** The plugin id or name; for an update, null. */
+  readonly plugin: string | null;
+  readonly name?: string | undefined;
+  readonly url?: string | undefined;
+  /** Null resets a field to its default, for an update. */
+  readonly config?: Readonly<Record<string, ProposalValue | null>> | undefined;
+  readonly secrets?: Readonly<Record<string, string>> | undefined;
+  readonly folder?: string | undefined;
+  readonly comment?: string | undefined;
+}
+
+/** A connection field as `list_plugins` shows it. */
+export interface AgentPluginField {
+  readonly key: string;
+  readonly label: string;
+  readonly kind: string;
+  readonly required: boolean;
+  readonly secret: boolean;
+  readonly default: ProposalValue | null;
+  readonly options: readonly string[] | null;
+  readonly hint: string | null;
+}
+
+export interface AgentPluginInfo {
+  readonly id: string;
+  readonly name: string;
+  /** False for an optional plugin the user has not installed; it lists no fields. */
+  readonly installed: boolean;
+  /** The URL schemes the plugin reads; empty when it reads no connection URL. */
+  readonly urlSchemes: readonly string[];
+  readonly fields: readonly AgentPluginField[];
+}
+
+export type DatasourceRequest =
+  | { readonly kind: "plugins" }
+  | { readonly kind: "propose"; readonly proposalId: string; readonly proposal: AgentProposal };
+
+export type DatasourceAnswer =
+  | { readonly kind: "plugins"; readonly plugins: readonly AgentPluginInfo[] }
+  | { readonly kind: "proposed"; readonly view: McpDatasourceProposalView }
+  | { readonly kind: "refused"; readonly message: string; readonly hint: string };
+
+/** What the agent hears once the user saved its proposal. */
+export interface ProposalSaved {
+  readonly datasource: {
+    readonly id: string;
+    readonly name: string;
+    readonly plugin: string;
+    readonly access: AgentAccess;
+  };
+  /** The fields the user changed from the proposal, by key; never their values. */
+  readonly userChanged: readonly string[];
+}
+
+export type McpControl =
+  | McpUserControl
+  | { readonly action: "windows"; readonly open: boolean }
+  /** Main only, after `service.save` stored a proposal's draft: the one way such an approval is allowed. */
+  | { readonly action: "proposalSaved"; readonly proposalId: string; readonly saved: ProposalSaved };
 
 /** One agent statement as the history keeps it; main adds `source: "agent"`. */
 export interface AgentHistoryEntry {
@@ -105,6 +177,11 @@ export type MainToMcp =
       readonly window: number | null;
       readonly answer: McpUiAnswer | null;
     }
+  | {
+      readonly kind: typeof MCP_DATASOURCE_ANSWER_MESSAGE;
+      readonly requestId: number;
+      readonly answer: DatasourceAnswer;
+    }
   | { readonly kind: typeof MCP_SHUTDOWN_MESSAGE };
 
 export type McpToMain =
@@ -113,4 +190,10 @@ export type McpToMain =
   | { readonly kind: typeof MCP_HISTORY_MESSAGE; readonly entry: AgentHistoryEntry }
   | ({ readonly kind: typeof MCP_SERVER_SEEN_MESSAGE; readonly datasourceId: string } & ServerSeen)
   | ({ readonly kind: typeof MCP_UI_REQUEST_MESSAGE; readonly target: McpUiTarget } & McpUiDelivery)
+  | {
+      readonly kind: typeof MCP_DATASOURCE_REQUEST_MESSAGE;
+      readonly requestId: number;
+      readonly request: DatasourceRequest;
+    }
+  | { readonly kind: typeof MCP_DATASOURCE_RELEASE_MESSAGE; readonly proposalId: string }
   | { readonly kind: typeof MCP_LOG_MESSAGE; readonly record: LogRecord };

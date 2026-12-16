@@ -25,6 +25,27 @@ const REQUEST: ApprovalRequest = {
 
 const READ_REQUEST: ApprovalRequest = { ...REQUEST, sql: "SELECT * FROM orders", kind: "read" };
 
+const PROPOSAL_REQUEST: ApprovalRequest = {
+  ...REQUEST,
+  datasourceId: "p1",
+  datasourceName: "PostgreSQL db.internal",
+  sql: "",
+  kind: "other",
+  subject: "datasource",
+  allowable: false,
+  timeoutMs: 300_000,
+  proposal: {
+    id: "p1",
+    action: "create",
+    targetId: null,
+    pluginId: "postgres",
+    pluginName: "PostgreSQL",
+    name: "PostgreSQL db.internal",
+    config: { host: "db.internal" },
+    secretKeys: ["password"],
+  },
+};
+
 function statement(kind: ClassifiedStatement["kind"], destructive: string | null = null): ClassifiedStatement {
   return { kind, destructive, sql: "x" } as ClassifiedStatement;
 }
@@ -168,6 +189,41 @@ describe("MCP approvals", () => {
     expect(approvals.answer(view?.id ?? "", "deny")).toBe(false);
     await expect(outcome).resolves.toBe("denied");
     expect(changes).toHaveLength(2);
+  });
+
+  it("givenProposal_whenAnsweredAllowOrHandOff_thenStillWaitsUntilSaved", async () => {
+    const delays: number[] = [];
+    const approvals = createApprovals({
+      onChange: () => undefined,
+      now: () => 1_000,
+      setTimer: (_run, ms) => delays.push(ms),
+      clearTimer: () => undefined,
+    });
+    approvals.setWindows(true);
+
+    const outcome = approvals.request(PROPOSAL_REQUEST);
+    const [view] = approvals.pending();
+    const id = view?.id ?? "";
+
+    expect(view).toMatchObject({ subject: "datasource", deadline: 301_000, proposal: { id: "p1" } });
+    expect(delays).toEqual([300_000]);
+    for (const answer of ["allowOnce", "allowKind", "handOff"] as const)
+      expect(approvals.answer(id, answer)).toBe(false);
+    expect(approvals.settleProposal("p2")).toBe(false);
+    expect(approvals.settleProposal("p1")).toBe(true);
+    await expect(outcome).resolves.toBe("allowed");
+    expect(approvals.allowedAlready(PROPOSAL_REQUEST)).toBe(false);
+  });
+
+  it("givenProposal_whenDenied_thenDenied", async () => {
+    const approvals = createApprovals({ onChange: () => undefined, ...manualTimers() });
+    approvals.setWindows(true);
+
+    const outcome = approvals.request(PROPOSAL_REQUEST);
+    approvals.answer(approvals.pending()[0]?.id ?? "", "deny");
+
+    await expect(outcome).resolves.toBe("denied");
+    expect(approvals.settleProposal("p1")).toBe(false);
   });
 });
 

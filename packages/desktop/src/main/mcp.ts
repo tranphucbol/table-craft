@@ -1,7 +1,9 @@
 /**
  * The MCP host's supervisor (decision 126). Main starts and stops the fourth process, hands it the
  * token, the datasources and engine ports, and relays its status to the windows; it never reads a
- * tool call, so main stays out of the request path (decision 002).
+ * tool call, so main stays out of the request path (decision 002). The one exception is a data
+ * source proposal, which main validates and holds because the manifests and secrets live here
+ * (decision 180).
  */
 import { randomBytes } from "node:crypto";
 import type { QueryHistory } from "@table-craft/core";
@@ -10,6 +12,9 @@ import {
   MCP_BOOT_MESSAGE,
   MCP_CONFIG_MESSAGE,
   MCP_CONTROL_MESSAGE,
+  MCP_DATASOURCE_ANSWER_MESSAGE,
+  MCP_DATASOURCE_RELEASE_MESSAGE,
+  MCP_DATASOURCE_REQUEST_MESSAGE,
   MCP_DATASOURCES_MESSAGE,
   MCP_ENGINE_ANSWER_MESSAGE,
   MCP_ENGINE_PORT_MESSAGE,
@@ -25,7 +30,9 @@ import {
   type EngineAnswer,
   type MainToMcp,
   type McpToMain,
+  type ProposalSaved,
 } from "@table-craft/desktop/mcp/messages.js";
+import type { DatasourceProposals } from "@table-craft/desktop/main/datasourceProposals.js";
 import type { ConnectResult, DatasourceView, ServerSeen } from "@table-craft/desktop/preload/bridge.js";
 import { serverSeenSchema } from "@table-craft/desktop/main/datasources.js";
 import {
@@ -90,6 +97,8 @@ export interface McpSupervisorOptions {
   readonly writeClipboard: (text: string) => void;
   /** Hands a UI request to its window (plan 156); false when that window is not open. */
   readonly askWindow: (target: McpUiTarget, delivery: McpUiDelivery) => boolean;
+  /** Agents' data source proposals, held until saved or released (decision 180). */
+  readonly proposals: DatasourceProposals;
   readonly newToken: () => string;
   readonly serverVersion: string;
   readonly log: Logger;
@@ -111,6 +120,8 @@ export interface McpSupervisor {
   copyToken(): Promise<void>;
   /** A window's answer to `askWindow`; `window` is the one that answered. */
   uiAnswer(requestId: number, window: number, answer: McpUiAnswer): void;
+  /** The user saved a proposal's draft: the one answer that allows its approval. Null saved no proposal. */
+  proposalSaved(answer: { readonly proposalId: string; readonly saved: ProposalSaved } | null): void;
   regenerateToken(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -242,6 +253,16 @@ export function createMcpSupervisor(options: McpSupervisorOptions): McpSuperviso
       case MCP_LOG_MESSAGE:
         options.forward(message.record, MCP_LOG_PROCESS);
         return;
+      case MCP_DATASOURCE_REQUEST_MESSAGE:
+        process.postMessage({
+          kind: MCP_DATASOURCE_ANSWER_MESSAGE,
+          requestId: message.requestId,
+          answer: options.proposals.answer(message.request),
+        });
+        return;
+      case MCP_DATASOURCE_RELEASE_MESSAGE:
+        options.proposals.release(message.proposalId);
+        return;
       case MCP_UI_REQUEST_MESSAGE:
         if (!options.askWindow(message.target, { requestId: message.requestId, request: message.request }))
           process.postMessage({
@@ -262,6 +283,7 @@ export function createMcpSupervisor(options: McpSupervisorOptions): McpSuperviso
         const current = running;
         if (current?.process === process) {
           running = null;
+          options.proposals.clear();
           if (current.stopping) publish(stoppedStatus(settings.port));
           else {
             options.log.warn("mcp host exited unexpectedly", { code });
@@ -363,6 +385,10 @@ export function createMcpSupervisor(options: McpSupervisorOptions): McpSuperviso
     },
     uiAnswer(requestId, window, answer) {
       running?.process.postMessage({ kind: MCP_UI_ANSWER_MESSAGE, requestId, window, answer });
+    },
+    proposalSaved(answer) {
+      if (answer === null) return;
+      running?.process.postMessage({ kind: MCP_CONTROL_MESSAGE, action: "proposalSaved", ...answer });
     },
     regenerateToken: () =>
       queue(async () => {

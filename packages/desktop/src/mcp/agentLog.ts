@@ -70,6 +70,10 @@ export function createAgentLog(log: Logger): AgentLog {
           database: request.database,
           destructive: request.destructive,
           target: request.sql,
+          // Never the proposal's config or secrets: only what it is and for which plugin.
+          proposal: request.proposal?.action,
+          plugin: request.proposal?.pluginId,
+          name: request.proposal?.name,
           reason: request.reason,
         }),
       );

@@ -113,6 +113,7 @@ import {
   type Updater,
 } from "@table-craft/desktop/main/update/updater.js";
 import type { McpStatus } from "@table-craft/desktop/settings/mcp.js";
+import { createDatasourceProposals } from "@table-craft/desktop/main/datasourceProposals.js";
 import { effectiveChannel } from "@table-craft/desktop/settings/channel.js";
 import { DEFAULT_REGISTRY_URL, DEFAULT_SETTINGS, withRegistryPackage } from "@table-craft/desktop/settings/settings.js";
 import {
@@ -858,6 +859,7 @@ void app.whenReady().then(async () => {
     () => settings.snapshot().settings.mcp.notifications,
     mainLog.child(MCP_LOG_PROCESS),
   );
+  const proposals = createDatasourceProposals(service, () => plugins.channels.state().catalog);
   const mcp = createMcpSupervisor({
     fork(): McpProcess {
       const host = utilityProcess.fork(paths.mcpEntry, [], { serviceName: MCP_SERVICE_NAME, stdio: HOST_STDIO });
@@ -881,6 +883,7 @@ void app.whenReady().then(async () => {
     windowsOpen: () => BrowserWindow.getAllWindows().some((window) => !window.isDestroyed()),
     writeClipboard: (text) => clipboard.writeText(text),
     askWindow: askMcpWindow,
+    proposals,
     newToken: newMcpToken,
     serverVersion: appVersion,
     log: mainLog.child(MCP_LOG_PROCESS),
@@ -997,6 +1000,8 @@ void app.whenReady().then(async () => {
       regenerateToken: () => mcp.regenerateToken(),
       copyToken: () => mcp.copyToken(),
       uiAnswer: (sender, requestId, answer) => mcp.uiAnswer(requestId, sender.id, answer),
+      withProposal: (request) => proposals.resolve(request),
+      proposalSaved: (request, saved) => mcp.proposalSaved(proposals.saved(request, saved)),
     },
     updates: {
       state: () => updates.state(),

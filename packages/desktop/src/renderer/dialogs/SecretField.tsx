@@ -56,10 +56,15 @@ export function SecretField({ field, draft, encryption, onChange }: SecretFieldP
           if (chosen !== undefined) onChange({ secretModes: { ...draft.secretModes, [field.key]: chosen } });
         }}
       />
-      {stored || change.action === "clear" ? (
+      {stored || change.action === "clear" || change.action === "proposed" ? (
         <Button
+          data-testid={`secret-clear-${field.key}`}
           disabled={change.action === "clear"}
-          onClick={() => onChange({ secrets: { ...draft.secrets, [field.key]: { action: "clear" } } })}
+          onClick={() =>
+            onChange({
+              secrets: { ...draft.secrets, [field.key]: stored ? { action: "clear" } : { action: "keep" } },
+            })
+          }
         >
           Clear
         </Button>

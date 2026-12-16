@@ -72,6 +72,27 @@ The request lays the statement out with the formatter and your [Reformat Code](c
 settings, and highlights it. Turn **Format** off to read it as the agent sent it, which is always
 what runs. The next request opens the same way.
 
+## Let an agent set up a connection
+
+An agent can propose a new data source, or changes to one it can see, but only you save it. The
+proposal turns the MCP chip amber like any request, and it has no **Allow**: it waits five minutes
+for you to save it in the Data Sources dialog.
+
+1. Click the amber MCP chip. The request lists the name, the plugin and each setting the agent
+   filled in. Passwords it supplied show as supplied, never as text.
+2. Click **Review in Data Sources**. The dialog opens on a draft with the agent's values.
+3. Check the settings, click **Test Connection** if you like, and set the agent access.
+4. Click **Apply** or **OK**.
+
+The agent hears the saved name and its access, and which settings you changed before saving, but
+not their values. A new data source starts at **Ask before reads**. Click **Discard** in the draft's
+banner, or **Deny** in the request, to refuse it. If the agent stops waiting first, the draft stays
+yours to save or close, without the passwords it supplied.
+
+An agent cannot set access, colour, read-only or schemas, nor delete a data source. It cannot
+fill in a file either, so SQLite and DuckDB data sources and certificates stay yours to add. It proposes
+changes only to a data source it can see, one proposal at a time.
+
 ## Results and limits
 
 An answer carries at most `mcp.rowCap` rows, and the agent pages further with `fetch_rows`. When the
@@ -122,6 +143,8 @@ Besides the catalog and query tools, agents can:
 - hand a statement to a new console for you to run (**open in console**, which never runs it),
 - read the focused console when its data source is exposed,
 - scan and read Redis keys,
+- list the plugins and their settings, and propose a data source for you to save
+  ([**create datasource**, **update datasource**](#let-an-agent-set-up-a-connection)),
 - read `tablecraft://<data source>/<schema>/<table>` resources and two prompts.
 
 ## Consoles an agent opens

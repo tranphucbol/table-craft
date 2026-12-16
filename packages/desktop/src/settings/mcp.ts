@@ -157,9 +157,30 @@ export type ApprovalKind = "read" | "write" | "ddl" | "other";
 /**
  * `key`: a `get_key` call, whose `sql` is the key's text rather than a statement. `rerun`: a
  * `fetch_rows` call that must run its statement again to reach its rows (decision 162); its grant
- * is its own, so allowing reads never allows re-runs.
+ * is its own, so allowing reads never allows re-runs. `datasource`: an agent's proposal to create
+ * or change a data source, which only the user's Save in Data Sources approves (decision 180).
  */
-export type ApprovalSubject = "statement" | "key" | "rerun";
+export type ApprovalSubject = "statement" | "key" | "rerun" | "datasource";
+
+/** What an agent proposed for a data source; secret values stay in main (decision 020). */
+export interface McpDatasourceProposalView {
+  /** The proposal's id, which a save of its draft names. */
+  readonly id: string;
+  readonly action: "create" | "update";
+  /** The data source an update changes; null for a create. */
+  readonly targetId: string | null;
+  readonly pluginId: string;
+  readonly pluginName: string;
+  /** For an update, the target's own name unless the agent proposed another. */
+  readonly name: string;
+  /** Absent when the agent proposed none. */
+  readonly folder?: string | null;
+  readonly comment?: string;
+  /** The non-secret fields it proposed; null resets a field to its default (update only). */
+  readonly config: Readonly<Record<string, string | number | boolean | null>>;
+  /** The secret fields it supplied a value for. */
+  readonly secretKeys: readonly string[];
+}
 
 export interface McpApprovalView {
   readonly id: string;
@@ -181,6 +202,8 @@ export interface McpApprovalView {
   readonly deadline: number;
   /** Whether "allow this kind for the rest of the session" is offered: never for DDL or a destructive statement. */
   readonly allowable: boolean;
+  /** For a `datasource` subject, what the agent proposed. */
+  readonly proposal?: McpDatasourceProposalView;
 }
 
 /** `handOff`: the user opens the statement in a console to run it themselves; the agent is told so. */

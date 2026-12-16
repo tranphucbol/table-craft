@@ -1,4 +1,10 @@
-import type { AgentDatasource, AgentHistoryEntry } from "@table-craft/desktop/mcp/messages.js";
+import type {
+  AgentDatasource,
+  AgentHistoryEntry,
+  DatasourceAnswer,
+  DatasourceRequest,
+  ProposalSaved,
+} from "@table-craft/desktop/mcp/messages.js";
 import type { AgentEngine, AgentEngines, SessionMode } from "@table-craft/desktop/mcp/engines.js";
 import { APPROVAL_REFUSALS, type ApprovalRequest, type Approvals } from "@table-craft/desktop/mcp/approvals.js";
 import type { Runs } from "@table-craft/desktop/mcp/activity.js";
@@ -37,6 +43,15 @@ export type UiReply =
   | { readonly status: "gone" }
   | { readonly status: "silent" };
 
+/** Main's side of data source proposals (decision 180): it validates and holds them, and saves them. */
+export interface ProposalBridge {
+  ask(request: DatasourceRequest): Promise<DatasourceAnswer>;
+  /** The proposal stopped waiting; main drops it and its secret values. */
+  release(proposalId: string): void;
+  /** What main reported when the user saved the proposal, handed out once. */
+  takeSaved(proposalId: string): ProposalSaved | undefined;
+}
+
 /** The user's windows, as the window tools reach them through main (decision 161). */
 export interface WindowBridge {
   ask(target: McpUiTarget, request: McpUiRequest): Promise<UiReply>;
@@ -48,6 +63,7 @@ export interface ToolContext {
   readonly approvals: Approvals;
   readonly runs: Runs;
   readonly windows: WindowBridge;
+  readonly proposals: ProposalBridge;
   /** The consoles agents opened, by handle and session. */
   readonly owners: ConsoleOwners;
   /** Whether the user lets an agent's `focus: true` bring the window forward. */

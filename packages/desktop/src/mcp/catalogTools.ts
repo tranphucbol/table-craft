@@ -28,7 +28,7 @@ export function listDatasources(context: ToolContext): ToolResult {
   const exposed = context.datasources().filter((datasource) => datasource.access !== "off");
   if (exposed.length === 0) {
     return textResult(
-      "No datasource is exposed to agents. The user turns access on in TableCraft: Settings › MCP Server.",
+      "No datasource is exposed to agents. The user turns access on in TableCraft: Settings › MCP Server. To add a connection, propose one with create_datasource.",
       { datasources: [] },
     );
   }

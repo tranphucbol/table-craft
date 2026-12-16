@@ -8,7 +8,13 @@ import { createApprovals, type Approvals } from "@table-craft/desktop/mcp/approv
 import { createAgentEngines, type EnginePort } from "@table-craft/desktop/mcp/engines.js";
 import type { AgentDatasource, AgentHistoryEntry } from "@table-craft/desktop/mcp/messages.js";
 import { createTools, type Tools } from "@table-craft/desktop/mcp/tools.js";
-import { approvalWait, type Caller, type ToolContext, type ToolResult } from "@table-craft/desktop/mcp/toolKit.js";
+import {
+  approvalWait,
+  type Caller,
+  type ProposalBridge,
+  type ToolContext,
+  type ToolResult,
+} from "@table-craft/desktop/mcp/toolKit.js";
 import { createConsoleOwners, type ConsoleOwners } from "@table-craft/desktop/mcp/consoleOwners.js";
 import type { McpActiveConsole } from "@table-craft/desktop/settings/mcp.js";
 import { fakeWindow, type FakeWindow } from "./fakeWindow.js";
@@ -75,6 +81,13 @@ export function inProcessPort(
   };
 }
 
+/** A main process that answers no proposal, for suites that never propose a data source. */
+export const NO_PROPOSALS: ProposalBridge = {
+  ask: () => Promise.resolve({ kind: "refused", message: "No main process answers proposals here.", hint: "" }),
+  release: () => undefined,
+  takeSaved: () => undefined,
+};
+
 export interface AgentHarness {
   readonly tools: Tools;
   /** What the tools see; resources and prompts read through it too. */
@@ -105,7 +118,7 @@ export interface AgentHarness {
 /** The MCP tools over one seeded SQLite file per datasource id, with approvals the test answers. */
 export function agentHarness(
   datasources: readonly AgentDatasource[],
-  options: { readOnly?: boolean; sentOf?: (sql: string) => string; file?: string } = {},
+  options: { readOnly?: boolean; sentOf?: (sql: string) => string; file?: string; proposals?: ProposalBridge } = {},
 ): AgentHarness {
   const path = options.file ?? seededSqliteFile();
   const history: AgentHistoryEntry[] = [];
@@ -161,6 +174,7 @@ export function agentHarness(
     windows: window,
     owners,
     allowFocus: () => allowFocus,
+    proposals: options.proposals ?? NO_PROPOSALS,
   };
   const tools = createTools(context);
   return {

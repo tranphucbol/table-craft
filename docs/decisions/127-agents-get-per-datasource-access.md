@@ -2,7 +2,9 @@
 
 Status: Accepted. Amended by 130: a fourth level, `askReads` (Ask before reads), makes reads wait
 for the user too and refuses writes. Amended by 143: while no window is focused, a waiting request
-also posts a system notification and sets the dock badge.
+also posts a system notification and sets the dock badge. Amended by 180: an agent's
+proposed datasource is an approval no level allows; only the user's save in the Data Sources dialog
+settles it, and it waits five minutes.
 
 ## Decision
 

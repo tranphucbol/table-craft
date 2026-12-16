@@ -17,7 +17,11 @@ import {
   type PluginInfo,
   type SecretMode,
 } from "@table-craft/desktop/preload/bridge.js";
-import { AGENT_ACCESS_LABELS, AGENT_ACCESS_LEVELS } from "@table-craft/desktop/settings/mcp.js";
+import {
+  AGENT_ACCESS_LABELS,
+  AGENT_ACCESS_LEVELS,
+  type McpDatasourceProposalView,
+} from "@table-craft/desktop/settings/mcp.js";
 import { ACTION_IDS } from "@table-craft/desktop/renderer/actions/appActions.js";
 import { deleteDatasource } from "@table-craft/desktop/renderer/actions/datasourceCommands.js";
 import { invoke } from "@table-craft/desktop/renderer/actions/index.js";
@@ -34,12 +38,15 @@ import {
   TextInput,
 } from "@table-craft/desktop/renderer/dialogs/parts.js";
 import { PluginPicker } from "@table-craft/desktop/renderer/dialogs/PluginPicker.js";
+import { ProposalBanner } from "@table-craft/desktop/renderer/dialogs/McpProposal.js";
+import { useMcp } from "@table-craft/desktop/renderer/state/mcp.js";
 import { EndpointConnection, EndpointTls } from "@table-craft/desktop/renderer/dialogs/EndpointConnection.js";
 import { SECRET_MODE_LABEL, SecretField } from "@table-craft/desktop/renderer/dialogs/SecretField.js";
 import { SshSection } from "@table-craft/desktop/renderer/dialogs/SshSection.js";
 import {
   applyParsedUrl,
   caFileNote,
+  draftFromProposal,
   draftFromView,
   draftProblems,
   duplicateDraft,
@@ -48,6 +55,7 @@ import {
   offersSshTunnel,
   tlsFieldsOf,
   toSaveRequest,
+  withoutProposal,
   type FormDraft,
 } from "@table-craft/desktop/renderer/model/datasourceForm.js";
 import {
@@ -74,6 +82,7 @@ import { missingPlugin, needsNewerApp } from "@table-craft/desktop/renderer/mode
 import { TINT_SWATCH } from "@table-craft/desktop/renderer/ui/tint.js";
 
 const NEW_KEY_PREFIX = "new-";
+const PROPOSAL_SEPARATOR = " ";
 const KEEPALIVE_HINT =
   "Seconds the connection may sit idle before TCP keepalive checks start. 0 turns them off. Blank is 30.";
 const TIMEOUT_HINT =
@@ -151,10 +160,33 @@ function initialState(
     const draft = duplicateDraft(nextKey(), source, pluginOf(plugins, source.pluginId), names, defaultMode);
     return { edits: { [draft.key]: draft }, added: [draft.key], selected: draft.key, choosingPlugin: false };
   }
+  if (target.kind === "proposal") return proposalState(target.proposal, datasources, plugins, defaultMode);
   const plugin = target.pluginId === null ? undefined : pluginOf(plugins, target.pluginId);
   if (plugin === undefined) return { edits: {}, added: [], selected: null, choosingPlugin: true };
   const draft = newDraft(nextKey(), plugin, names, defaultMode, target.folder);
   return { edits: { [draft.key]: draft }, added: [draft.key], selected: draft.key, choosingPlugin: false };
+}
+
+/** A proposed change edits the datasource's own row, keyed by its id; a new one is an added draft. */
+function proposalState(
+  proposal: McpDatasourceProposalView,
+  datasources: readonly DatasourceView[],
+  plugins: readonly PluginInfo[],
+  defaultMode: SecretMode,
+): EditorState {
+  const plugin = pluginOf(plugins, proposal.pluginId);
+  const current = datasources.find((datasource) => datasource.id === proposal.targetId);
+  if (plugin === undefined || (proposal.targetId !== null && current === undefined)) {
+    return { edits: {}, added: [], selected: proposal.targetId, choosingPlugin: false };
+  }
+  const key = current?.id ?? nextKey();
+  const draft = draftFromProposal(key, proposal, plugin, current, defaultMode);
+  return {
+    edits: { [key]: draft },
+    added: current === undefined ? [key] : [],
+    selected: key,
+    choosingPlugin: false,
+  };
 }
 
 interface FieldProps {
@@ -619,9 +651,14 @@ function Editor({ target }: { readonly target: DialogTarget }) {
   const [failure, setFailure] = useState<BridgeFailure | null>(null);
   const [saving, setSaving] = useState(false);
   const folders = useMemo(() => folderPaths(datasources, storedFolders), [datasources, storedFolders]);
+  const waitingProposals = useMcp((mcp) =>
+    mcp.status.approvals.flatMap((approval) => approval.proposal?.id ?? []).join(PROPOSAL_SEPARATOR),
+  ).split(PROPOSAL_SEPARATOR);
 
   function draftOf(key: string): FormDraft | undefined {
     const edited = state.edits[key];
+    // Once its agent stops waiting, a proposed draft stays as the user's own.
+    if (edited?.proposal !== undefined && !waitingProposals.includes(edited.proposal)) return withoutProposal(edited);
     if (edited !== undefined) return edited;
     const view = datasources.find((datasource) => datasource.id === key);
     return view === undefined ? undefined : draftFromView(view, pluginOf(plugins, view.pluginId));
@@ -629,7 +666,7 @@ function Editor({ target }: { readonly target: DialogTarget }) {
 
   const listed: readonly FormDraft[] = [
     ...datasources.flatMap((view) => draftOf(view.id) ?? []),
-    ...state.added.flatMap((key) => state.edits[key] ?? []),
+    ...state.added.flatMap((key) => draftOf(key) ?? []),
   ];
   const current = state.choosingPlugin || state.selected === null ? undefined : draftOf(state.selected);
   const plugin = current === undefined ? undefined : pluginOf(plugins, current.pluginId);
@@ -756,6 +793,21 @@ function Editor({ target }: { readonly target: DialogTarget }) {
     });
   }
 
+  /** Drops a discarded proposal: a new one leaves the list, a change falls back to what is saved. */
+  function discard(draft: FormDraft): void {
+    invalidateTest(draft.key);
+    setState((previous) => {
+      const { [draft.key]: _discarded, ...edits } = previous.edits;
+      return {
+        ...previous,
+        edits,
+        added: previous.added.filter((key) => key !== draft.key),
+        selected: draft.id ?? null,
+      };
+    });
+    setFailure(null);
+  }
+
   async function remove(draft: FormDraft): Promise<void> {
     if (draft.id === undefined) {
       setState((previous) => {
@@ -872,6 +924,9 @@ function Editor({ target }: { readonly target: DialogTarget }) {
                 )}
                 <MissingPlugin pluginId={current.pluginId} />
               </div>
+              {current.proposal === undefined ? null : (
+                <ProposalBanner proposalId={current.proposal} onDiscard={() => discard(current)} />
+              )}
               <DraftForm
                 key={current.key}
                 draft={current}

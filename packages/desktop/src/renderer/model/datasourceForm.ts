@@ -16,7 +16,7 @@ import {
   type SshSettings,
   visibleWhenHolds,
 } from "@table-craft/desktop/preload/bridge.js";
-import type { AgentAccess } from "@table-craft/desktop/settings/mcp.js";
+import type { AgentAccess, McpDatasourceProposalView } from "@table-craft/desktop/settings/mcp.js";
 import { keepAliveSecondsError, statementTimeoutSecondsError } from "@table-craft/desktop/settings/settings.js";
 import {
   connectionProblems,
@@ -66,6 +66,8 @@ export interface FormDraft {
   readonly brand: string | undefined;
   readonly ephemeral: boolean;
   readonly dirty: boolean;
+  /** The agent's proposal this draft reviews (decision 180); main swaps its secrets in on save. */
+  readonly proposal?: string | undefined;
 }
 
 /** The SSH tunnel as typed; its password and passphrase live in `secrets` under `SSH_SECRET_KEYS`. */
@@ -156,6 +158,10 @@ export type UrlNote =
   | { readonly kind: "failed"; readonly message: string; readonly hint: string };
 
 const KEEP: SecretChange = { action: "keep" };
+
+export const PROPOSED_SECRET_PLACEHOLDER = "Supplied by the agent; type to replace";
+/** A data source an agent proposed lets agents read only after the user allows each read. */
+const PROPOSED_ACCESS: AgentAccess = "askReads";
 
 export function secretFieldsOf(plugin: PluginInfo | undefined): readonly ConnectionField[] {
   return (plugin?.fields ?? []).filter((field) => field.secret === true);
@@ -294,6 +300,54 @@ export function newDraft(
     ephemeral: false,
     dirty: true,
   };
+}
+
+/**
+ * An agent's proposal as a draft for the user to review (decision 180): a new one starts from the
+ * plugin's defaults with agents at Ask before reads, a change starts from `current`. The secrets the
+ * agent supplied stay in main; the draft only marks them proposed.
+ */
+export function draftFromProposal(
+  key: string,
+  proposal: McpDatasourceProposalView,
+  plugin: PluginInfo,
+  current: DatasourceView | undefined,
+  defaultMode: SecretMode,
+): FormDraft {
+  const base =
+    current === undefined
+      ? { ...newDraft(key, plugin, [], defaultMode), agentAccess: PROPOSED_ACCESS }
+      : { ...draftFromView(current, plugin), key };
+  const values = { ...base.values };
+  for (const field of plainFieldsOf(plugin)) {
+    if (!(field.key in proposal.config)) continue;
+    const value = proposal.config[field.key];
+    values[field.key] = value === null || value === undefined ? inputOf(field, field.default) : inputOf(field, value);
+  }
+  const secrets = { ...base.secrets };
+  for (const secret of proposal.secretKeys) secrets[secret] = { action: "proposed" };
+  return {
+    ...base,
+    name: proposal.name,
+    folder: proposal.folder === undefined ? base.folder : (proposal.folder ?? ""),
+    comment: proposal.comment ?? base.comment,
+    values,
+    secrets,
+    proposal: proposal.id,
+    dirty: true,
+  };
+}
+
+/**
+ * The draft once its agent stopped waiting: it stays as the user's own, and the secrets the agent
+ * supplied are gone with the proposal, so their fields fall back to blank.
+ */
+export function withoutProposal(draft: FormDraft): FormDraft {
+  if (draft.proposal === undefined) return draft;
+  const secrets = Object.fromEntries(
+    Object.entries(draft.secrets).map(([key, change]) => [key, change.action === "proposed" ? KEEP : change]),
+  );
+  return { ...draft, secrets, proposal: undefined };
 }
 
 /** A copy that saves as a new datasource; secrets are not copied, so the user types them again. */
@@ -454,6 +508,7 @@ export function toSaveRequest(draft: FormDraft, plugin: PluginInfo | undefined):
       ...(draft.brand === undefined ? {} : { brand: draft.brand }),
     },
     secrets: Object.fromEntries(Object.entries(draft.secrets).filter(([key]) => kept(key))),
+    ...(draft.proposal === undefined ? {} : { proposal: draft.proposal }),
   };
 }
 
@@ -461,6 +516,7 @@ export function toSaveRequest(draft: FormDraft, plugin: PluginInfo | undefined):
 export function secretPlaceholder(draft: FormDraft, key: string): string {
   const change = draft.secrets[key] ?? KEEP;
   if (change.action === "clear") return "Cleared on save";
+  if (change.action === "proposed") return PROPOSED_SECRET_PLACEHOLDER;
   if (draft.storedSecrets.includes(key)) return "Saved; leave blank to keep";
   if (draft.secretModes[key] === "never") return "Asked for on every connect";
   return "";

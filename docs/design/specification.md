@@ -2992,19 +2992,22 @@ port or `enabled`, restarts the host. `rowCap` changes reach the running host wi
 
 **Tools** (`mcp/tools.ts`, arguments validated with zod, published as JSON Schema):
 
-| Tool               | Needs              | Does                                                                    |
-| ------------------ | ------------------ | ----------------------------------------------------------------------- |
-| `list_datasources` |                    | The exposed datasources with their access                               |
-| `list_schemas`     | `schemaTree`       | `catalog.namespaces`, limited to the shown namespaces (decision 117)    |
-| `list_tables`      | `schemaTree`       | `catalog.describe` of one schema: tables and views with column counts   |
-| `search_catalog`   | `schemaTree`       | `catalog.search`: names over shown non-system schemas (decision 164)    |
-| `describe_table`   | `schemaTree`       | Columns, keys, foreign keys and indexes                                 |
-| `get_ddl`          | `schemaTree`,`ddl` | `catalog.definition`                                                    |
-| `run_query`        | `sql`              | One statement; reads capped at `rowCap`, writes after approval          |
-| `fetch_rows`       |                    | `result.window` (and `result.fetchMore`) of a kept result, `rowCap` max |
-| `close_result`     |                    | `result.release`                                                        |
-| `explain`          | `explain`          | `statement.explain` without analyze, on the read-only session           |
-| `format_sql`       | `sql`              | `sql.format`, standard style, upper-case keywords                       |
+| Tool                | Needs              | Does                                                                    |
+| ------------------- | ------------------ | ----------------------------------------------------------------------- |
+| `list_datasources`  |                    | The exposed datasources with their access                               |
+| `list_schemas`      | `schemaTree`       | `catalog.namespaces`, limited to the shown namespaces (decision 117)    |
+| `list_tables`       | `schemaTree`       | `catalog.describe` of one schema: tables and views with column counts   |
+| `search_catalog`    | `schemaTree`       | `catalog.search`: names over shown non-system schemas (decision 164)    |
+| `describe_table`    | `schemaTree`       | Columns, keys, foreign keys and indexes                                 |
+| `get_ddl`           | `schemaTree`,`ddl` | `catalog.definition`                                                    |
+| `run_query`         | `sql`              | One statement; reads capped at `rowCap`, writes after approval          |
+| `fetch_rows`        |                    | `result.window` (and `result.fetchMore`) of a kept result, `rowCap` max |
+| `close_result`      |                    | `result.release`                                                        |
+| `explain`           | `explain`          | `statement.explain` without analyze, on the read-only session           |
+| `format_sql`        | `sql`              | `sql.format`, standard style, upper-case keywords                       |
+| `list_plugins`      |                    | Usable plugins and their fields, for a proposal                         |
+| `create_datasource` |                    | Proposes a datasource the user reviews and saves (decision 180)         |
+| `update_datasource` |                    | Proposes changes to an exposed datasource, saved by the user            |
 
 A tool a datasource's plugin cannot serve is refused with the missing capability named. Errors
 come back as tool results with `isError`, so the agent reads them.
@@ -3106,6 +3109,27 @@ that closed as gone. On a `commands` datasource `run_query`
 takes one command. **Resources** `tablecraft://<datasource>[/<schema>[/<table>]]` (list, two
 templates, read; an unexposed one answers -32002) and **prompts** `explore_datasource` and
 `write_query`.
+
+**Proposed datasources (decision 180).** `list_plugins` (read-only) lists the usable plugins with
+their URL schemes and non-file fields (key, label, kind, required, secret, default, options), and
+catalog plugins not installed; a plugin with a required file field (SQLite, DuckDB) is left out and
+refused. `create_datasource` takes `plugin` (id or name), an optional `url`,
+`config`, `secrets`, `name`, `folder` and `comment`; `update_datasource` takes an exposed
+`datasource` and the same changes, where a `null` config value resets the field to its default.
+The host asks main over `mcp.datasourceRequest` / `mcp.datasourceAnswer`; main
+(`main/datasourceProposals.ts`) checks the proposal against the plugin's manifest, refusing with a
+hint (unknown or file field, wrong kind, a secret in `config`, too many waiting, at most 8), keeps
+the secrets as Buffers and answers a view naming only the secret keys. The host then waits on an
+approval with subject `datasource`, `allowable: false` and its own 5-minute deadline; a session has
+one at a time. The approval dialog offers Deny and **Review in Data Sources** (action
+`mcp.reviewProposal`), never Allow, and allow, allow-kind and hand-off answers change nothing. The
+review is a draft in the Data Sources dialog with a banner, a countdown and Discard; its proposed
+secrets travel as `{ action: "proposed" }` with the proposal id, and main puts the held values back
+before `datasources.save` or `datasources.test`. Only a successful save settles the approval, through
+main's `proposalSaved` control, and the agent hears the saved id, name, plugin and access plus the
+keys the user changed. A new datasource starts at `askReads`; agents never set access, colour,
+read-only, schemas, row cap or timeout. When the approval ends unsaved, main zeroes the secrets
+and the draft stays the user's, without them.
 
 **Status.** `McpStatus` carries the clients, pending approvals, pending clients, running calls
 (`run-N`, cancellable with `statement.cancel` on the agent's session), the last 200 calls (tool,

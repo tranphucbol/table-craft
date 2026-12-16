@@ -45,6 +45,7 @@ export const MCP_ACTION_IDS = {
   activity: "mcp.activity",
   openInConsole: "mcp.openInConsole",
   testDatasource: "mcp.testDatasource",
+  reviewProposal: "mcp.reviewProposal",
 } as const;
 
 export interface AgentPolicyArgs {
@@ -104,10 +105,34 @@ async function copyToken(): Promise<void> {
   else await useModal.getState().ask({ kind: "notice", title: "Could not copy the access token", ...answer.error });
 }
 
+function proposalWaiting(): boolean {
+  return useMcp.getState().status.approvals.some((pending) => pending.proposal !== undefined);
+}
+
+/**
+ * Opens an agent's proposed data source as a draft in Data Sources (decision 180); only saving it there
+ * answers the agent, so the approval dialog has no Allow for it.
+ */
+function reviewProposal(approvalId: string | undefined): void {
+  const approval = useMcp
+    .getState()
+    .status.approvals.find(
+      (pending) => pending.proposal !== undefined && (approvalId === undefined || pending.id === approvalId),
+    );
+  if (approval?.proposal === undefined) return;
+  useMcp.getState().setApproval(false);
+  useSettingsDialog.getState().hide();
+  useDataSourcesDialog.getState().show({ kind: "proposal", proposal: approval.proposal });
+}
+
 /** Opens the statement in a console and tells the agent the user took it over; nothing runs. */
 async function handOff(approvalId: string): Promise<void> {
   const approval = useMcp.getState().status.approvals.find((pending) => pending.id === approvalId);
   if (approval === undefined) return;
+  if (approval.subject === "datasource") {
+    reviewProposal(approvalId);
+    return;
+  }
   useMcp.getState().setApproval(false);
   await openConsole(approval.datasourceId, approval.sql);
   await answered(
@@ -119,7 +144,7 @@ async function handOff(approvalId: string): Promise<void> {
 /** Plans a waiting statement for the dialog's Plan view; the request keeps waiting (decision 130). */
 function explainRequest(approvalId: string): Promise<void> | undefined {
   const approval = useMcp.getState().status.approvals.find((pending) => pending.id === approvalId);
-  if (approval === undefined || approval.subject === "key") return undefined;
+  if (approval === undefined || approval.subject === "key" || approval.subject === "datasource") return undefined;
   return useApprovalPlans
     .getState()
     .explain({ id: approval.id, datasourceId: approval.datasourceId, sql: approval.sql });
@@ -370,6 +395,14 @@ export const MCP_ACTIONS: readonly AnyAction[] = [
       useSettingsDialog.getState().hide();
       useDataSourcesDialog.getState().show({ kind: "edit", id: datasourceId });
     },
+  }),
+  defineAction<string | undefined>({
+    id: MCP_ACTION_IDS.reviewProposal,
+    title: "Review Proposed Data Source…",
+    category: "Database",
+    icon: "properties",
+    available: proposalWaiting,
+    run: (_context, approvalId) => reviewProposal(approvalId),
   }),
   defineAction({
     id: MCP_ACTION_IDS.activity,
