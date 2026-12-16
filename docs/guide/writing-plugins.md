@@ -93,7 +93,7 @@ left out:
   "id": "postgres",
   "name": "PostgreSQL",
   "version": "0.0.0",
-  "apiVersion": "2.6.0",
+  "apiVersion": "2.7.0",
   "entry": "index.js",
   "capabilities": [
     "sql",
@@ -138,7 +138,8 @@ left out:
   session's `serverBrand` says which one the server is.
 - `connection.fields`: draws the connection form. A field's optional `hint` (plugin API 2.1) puts
   an (i) beside it. Say there what the field does, its unit, and what blank means, such as how a
-  timeout applies.
+  timeout applies. A secret `password` field's `passphraseOf` (plugin API 2.7) names the `file`
+  field of the private key it unlocks, so TableCraft asks for it only when that key is encrypted.
 - `connection.network`: names the fields that hold the server's address (a text host, a number
   port and optionally a number of seconds to wait). A plugin that declares it gets the SSH tunnel.
   TableCraft opens the tunnel and hands the plugin `127.0.0.1` and the forwarded port in those
@@ -204,7 +205,7 @@ registry, instead of npm. To publish it there:
      "version": "1.0.0",
      "type": "module",
      "main": "index.js",
-     "tableCraft": { "id": "example", "apiVersion": "2.6.0" }
+     "tableCraft": { "id": "example", "apiVersion": "2.7.0" }
    }
    ```
 

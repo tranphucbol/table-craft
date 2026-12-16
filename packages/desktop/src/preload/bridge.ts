@@ -195,6 +195,8 @@ export interface ConnectionField {
   readonly secret?: boolean | undefined;
   /** Drawn only while the named select or checkbox holds `equals`, or one of them (plans 058, 133). */
   readonly visibleWhen?: { readonly key: string; readonly equals: string | boolean | readonly string[] } | undefined;
+  /** The `file` field holding the private key this secret unlocks; asked for only when that key is encrypted. */
+  readonly passphraseOf?: string | undefined;
 }
 
 /** Whether `value` satisfies a `visibleWhen`'s `equals`; the form and main share this rule. */

@@ -209,6 +209,11 @@ function keyPassphraseOf(plugin: PluginInfo, config: Readonly<Record<string, Con
   return typeof keyFile === "string" && keyFile !== "" ? tls.keyPassphrase : undefined;
 }
 
+function keyPathOf(config: Readonly<Record<string, ConfigValue>>, keyFile: string): string {
+  const path = config[keyFile];
+  return typeof path === "string" ? path : "";
+}
+
 /**
  * Every secret kept for the data source: the plugin's, the client key passphrase once there is a
  * client key, and both SSH secrets once it has SSH settings.
@@ -442,15 +447,23 @@ export async function createDatasourceService<Target>(
   }
 
   /**
-   * The plugin's secrets connecting needs: the shown ones but the client key passphrase, which only
-   * an encrypted key needs.
+   * The plugin's secrets connecting needs: the shown ones but a key passphrase (the client key's, or
+   * a field's `passphraseOf`), which only an encrypted key needs.
    */
   async function pluginKeysNeeded(
     plugin: PluginInfo,
     config: Readonly<Record<string, ConfigValue>>,
   ): Promise<string[]> {
     const passphrase = keyPassphraseOf(plugin, config);
-    const own = shownSecretKeys(plugin, config).filter((key) => key !== plugin.tls?.keyPassphrase);
+    const unlocked = new Map(
+      plugin.fields.flatMap((field) => (field.passphraseOf === undefined ? [] : [[field.key, field.passphraseOf]])),
+    );
+    const own: string[] = [];
+    for (const key of shownSecretKeys(plugin, config)) {
+      if (key === plugin.tls?.keyPassphrase) continue;
+      const keyFile = unlocked.get(key);
+      if (keyFile === undefined || (await keyIsEncrypted(keyPathOf(config, keyFile)))) own.push(key);
+    }
     if (passphrase === undefined || plugin.tls?.keyFile === undefined) return own;
     const encrypted = await keyIsEncrypted(String(config[plugin.tls.keyFile]));
     return encrypted ? [...own, passphrase] : own;
