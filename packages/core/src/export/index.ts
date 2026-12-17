@@ -8,7 +8,21 @@ export const EXPORT_FORMATS = [...EXTRACTOR_KINDS, "xlsx"] as const;
 
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
-export type ExportEncoderOptions = ExtractOptions & XlsxOptions;
+export interface ByteOrderMarkOptions {
+  /**
+   * Open a CSV or TSV file with the UTF-8 byte order mark, without which Excel reads the file as
+   * the system's legacy code page and garbles every non-ASCII character (decision 182).
+   */
+  readonly byteOrderMark?: boolean;
+}
+
+export type ExportEncoderOptions = ExtractOptions & XlsxOptions & ByteOrderMarkOptions;
+
+/** U+FEFF, which `TextEncoder` writes as the bytes EF BB BF. */
+export const BYTE_ORDER_MARK = "\uFEFF";
+
+/** The formats a spreadsheet opens as text; the others are read by tools a byte order mark trips. */
+export const BYTE_ORDER_MARK_FORMATS: readonly ExportFormat[] = ["csv", "tsv"];
 
 export function exportEncoder(
   format: ExportFormat,
@@ -17,10 +31,11 @@ export function exportEncoder(
 ): ExportEncoder {
   if (format === "xlsx") return xlsxEncoder(columns, options);
   const writer = rowWriter(format, columns, options);
+  const mark = options.byteOrderMark === true && BYTE_ORDER_MARK_FORMATS.includes(format) ? BYTE_ORDER_MARK : "";
   return {
     sheets: 0,
     truncatedCells: 0,
-    start: () => writer.start(),
+    start: () => mark + writer.start(),
     row: (row, index) => writer.row(row, index),
     end: (count) => writer.end(count),
   };

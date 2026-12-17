@@ -643,6 +643,7 @@ function DataEditorPage() {
   const jsonId = useId();
   const limitInSqlId = useId();
   const spillId = useId();
+  const byteOrderMarkId = useId();
   const setData = (patch: Partial<Settings["data"]>) =>
     update((current) => ({ ...current, data: { ...current.data, ...patch } }));
   return (
@@ -730,6 +731,21 @@ function DataEditorPage() {
       <p className="col-start-2 text-ink-muted">
         An export or import the database answers nothing to for this long stops and says so. The statement timeout never
         cuts one.
+      </p>
+      <FieldRow label="Excel encoding" htmlFor={byteOrderMarkId}>
+        <label className="flex items-center gap-cell">
+          <input
+            id={byteOrderMarkId}
+            type="checkbox"
+            checked={data.exportByteOrderMark}
+            onChange={(event) => setData({ exportByteOrderMark: event.target.checked })}
+          />
+          Start CSV and TSV files with a byte order mark
+        </label>
+      </FieldRow>
+      <p className="col-start-2 text-ink-muted">
+        Excel then reads them as UTF-8 instead of garbling accents and symbols. Turn it off for a tool that reads the
+        mark as part of the first column name.
       </p>
       <SectionTitle>Watch</SectionTitle>
       <NumberField

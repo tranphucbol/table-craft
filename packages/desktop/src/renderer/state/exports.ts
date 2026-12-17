@@ -54,6 +54,8 @@ export interface ExportsDependencies {
   readonly client: (datasourceId: string) => Promise<EngineClient>;
   /** `data.exportStallSeconds`, read when a task starts. */
   readonly stallSeconds: () => number;
+  /** `data.exportByteOrderMark`, read when a task starts. */
+  readonly byteOrderMark: () => boolean;
   /** The clock `finishedAt` reads; `Date.now` when absent. */
   readonly now?: () => number;
 }
@@ -122,7 +124,11 @@ export function createExportsStore(dependencies: ExportsDependencies) {
       },
       start: (datasourceId, request) =>
         begin(datasourceId, (client) =>
-          client.call("export.start", { ...request, stallSeconds: dependencies.stallSeconds() }),
+          client.call("export.start", {
+            ...request,
+            stallSeconds: dependencies.stallSeconds(),
+            byteOrderMark: dependencies.byteOrderMark(),
+          }),
         ),
       received(datasourceId, event) {
         upsert(datasourceId, event.task);
@@ -193,4 +199,5 @@ export const NO_EXPORTS: ExportStarter = {
 export const useExports = createExportsStore({
   client: (datasourceId) => useDatasources.getState().connect(datasourceId),
   stallSeconds: () => useSettings.getState().settings.data.exportStallSeconds,
+  byteOrderMark: () => useSettings.getState().settings.data.exportByteOrderMark,
 });

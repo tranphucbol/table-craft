@@ -8,6 +8,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BYTE_ORDER_MARK } from "@table-craft/core";
 import type { ElectronApplication, Page } from "playwright-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { MYSQL_CONFIG, POSTGRES_CONFIG, WITHOUT_POSTGRES } from "../support/databases.js";
@@ -488,7 +489,7 @@ describe.runIf(DATABASES_ENABLED)("result grid live test", () => {
       const lines = readFileSync(path, "utf8").split("\n");
       expect(lines.at(-1)).toBe("");
       expect(lines).toHaveLength(PAGING_ROWS + 2);
-      expect(lines[0]).toBe("n,hash");
+      expect(lines[0]).toBe(`${BYTE_ORDER_MARK}n,hash`);
       await captureWindow(page, "export-csv");
     },
     SCENARIO_TIMEOUT_MS,
@@ -512,7 +513,7 @@ describe.runIf(DATABASES_ENABLED)("result grid live test", () => {
         .poll(() => output(page).textContent(), { timeout: LAUNCH_TIMEOUT_MS })
         .toContain(`2 rows exported to ${path}`);
       expect(readFileSync(path, "utf8")).toBe(
-        "id\tname\temail\n1\tAda Lovelace\tada@example.com\n2\tGrace Hopper\tgrace@example.com\n",
+        BYTE_ORDER_MARK + "id\tname\temail\n1\tAda Lovelace\tada@example.com\n2\tGrace Hopper\tgrace@example.com\n",
       );
     },
     SCENARIO_TIMEOUT_MS,

@@ -50,6 +50,7 @@ const CHOSEN: Settings = {
     fetchAllCap: 2_000,
     limitInSql: false,
     exportStallSeconds: 300,
+    exportByteOrderMark: false,
     aggregates: ["sum", "avg"],
     blobLimitMb: 64,
     watchRetention: 10_000,
@@ -186,6 +187,7 @@ describe("settings document", () => {
         pageRows: 200,
         fetchAllCap: 100,
         exportStallSeconds: 5,
+        exportByteOrderMark: "yes",
         aggregates: ["max", "median", "count"],
         blobLimitMb: 0,
       },
@@ -203,6 +205,7 @@ describe("settings document", () => {
       fetchAllCap: 100_000,
       limitInSql: true,
       exportStallSeconds: 120,
+      exportByteOrderMark: true,
       aggregates: ["count", "max"],
       blobLimitMb: 16,
       watchRetention: 10_000,
@@ -213,6 +216,11 @@ describe("settings document", () => {
   it("givenNoDetectJson_whenRead_thenDetectJsonDefaultsOn", () => {
     expect(readSettings({ version: 1 }).data.detectJson).toBe(true);
     expect(readSettings({ version: 1, data: { detectJson: false } }).data.detectJson).toBe(false);
+  });
+
+  it("givenNoExportByteOrderMark_whenRead_thenByteOrderMarkDefaultsOn", () => {
+    expect(readSettings({ version: 1 }).data.exportByteOrderMark).toBe(true);
+    expect(readSettings({ version: 1, data: { exportByteOrderMark: false } }).data.exportByteOrderMark).toBe(false);
   });
 
   it("givenSettingsWithGruvboxDark_whenRead_thenThemeIsKept", () => {

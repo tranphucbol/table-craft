@@ -353,6 +353,7 @@ export const engineRequestSchema = z.discriminatedUnion("type", [
     format: z.enum([...EXPORT_FORMATS, "sql"]),
     path: z.string().min(1),
     stallSeconds,
+    byteOrderMark: z.boolean().optional(),
   }),
   z.strictObject({ id: requestId, type: z.literal("export.cancel"), taskId }),
   z.strictObject({ id: requestId, type: z.literal("export.retry"), taskId, stallSeconds }),

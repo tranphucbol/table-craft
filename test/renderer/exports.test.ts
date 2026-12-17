@@ -66,7 +66,11 @@ function fakeClient(answer: (type: string) => unknown): { client: EngineClient; 
 
 function store(answer: (type: string) => unknown = () => taskOf()) {
   const { client, calls } = fakeClient(answer);
-  const exports = createExportsStore({ client: () => Promise.resolve(client), stallSeconds: () => 90 });
+  const exports = createExportsStore({
+    client: () => Promise.resolve(client),
+    stallSeconds: () => 90,
+    byteOrderMark: () => true,
+  });
   return { exports, calls };
 }
 
@@ -80,7 +84,10 @@ describe("exports store", () => {
       path: "/tmp/out/orders.csv",
     });
 
-    expect(calls[0]).toMatchObject({ type: "export.start", params: { stallSeconds: 90, format: "csv" } });
+    expect(calls[0]).toMatchObject({
+      type: "export.start",
+      params: { stallSeconds: 90, byteOrderMark: true, format: "csv" },
+    });
     expect(exports.getState().entries).toEqual([{ datasourceId: DATASOURCE, task: taskOf(), finishedAt: null }]);
   });
 
@@ -333,7 +340,12 @@ describe("exports store cancel", () => {
       fail: () => undefined,
       onEvent: () => () => undefined,
     };
-    return createExportsStore({ client: () => Promise.resolve(client), stallSeconds: () => 90, now });
+    return createExportsStore({
+      client: () => Promise.resolve(client),
+      stallSeconds: () => 90,
+      byteOrderMark: () => true,
+      now,
+    });
   }
 
   it("givenCancelRejects_whenCancel_thenCancellingCleared", async () => {
