@@ -1,5 +1,5 @@
-import type { Column, Row, TypeClass } from "@table-craft/desktop/engine/protocol.js";
-import { formatCell, RAW_FORMATS, type CellFormats } from "@table-craft/desktop/renderer/grid/format.js";
+import type { Column, Row, TypeClass, WireValue } from "@table-craft/desktop/engine/protocol.js";
+import { gridText, LINE_BREAK_MARK, RAW_FORMATS, type CellFormats } from "@table-craft/desktop/renderer/grid/format.js";
 
 const MIN_COLUMN_CHARS = 4;
 /**
@@ -18,6 +18,19 @@ export function displayChars(text: string): number {
 }
 
 /**
+ * A grid font may lack `↵` and borrow it from a fallback a fraction of a pixel wider than `ch`, enough
+ * to clip a multi-line cell to `…` in a column sized to it (found live on Linux); one spare `ch`
+ * absorbs that for any realistic count of line breaks.
+ */
+const LINE_BREAK_SLACK_CHARS = 1;
+
+/** How many `ch` the grid needs to draw a cell: `displayChars` of its `gridText`. */
+export function cellChars(value: WireValue, typeClass?: TypeClass, formats?: CellFormats): number {
+  const text = gridText(value, typeClass, formats);
+  return displayChars(text) + (text.includes(LINE_BREAK_MARK) ? LINE_BREAK_SLACK_CHARS : 0);
+}
+
+/**
  * Room in `ch` the header takes beside the name: the type glyph and, once sorted, the sort arrow
  * and key number, each an icon of about two `ch` plus a gap.
  */
@@ -32,7 +45,7 @@ export function columnChars(
 ): number[] {
   return columns.map((column, index) =>
     sample.reduce(
-      (widest, row) => Math.max(widest, displayChars(formatCell(row[index] ?? null, typeClasses[index], formats))),
+      (widest, row) => Math.max(widest, cellChars(row[index] ?? null, typeClasses[index], formats)),
       Math.max(MIN_COLUMN_CHARS, displayChars(column.name) + HEADER_EXTRA_CHARS),
     ),
   );
@@ -52,7 +65,7 @@ export function widerChars(
   let grown: number[] | null = null;
   for (const row of rows) {
     for (const [index, current] of (grown ?? chars).entries()) {
-      const width = displayChars(formatCell(row[index] ?? null, typeClasses[index], formats));
+      const width = cellChars(row[index] ?? null, typeClasses[index], formats);
       if (width > current) {
         grown ??= [...chars];
         grown[index] = width;

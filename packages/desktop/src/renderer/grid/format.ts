@@ -44,6 +44,24 @@ export function formatCell(
   return formats.groupDigits && GROUPED_CLASSES.has(typeClass) ? groupDigits(text) : text;
 }
 
+const LINE_BREAK = /\r\n|[\r\n]/g;
+export const LINE_BREAK_MARK = "↵";
+const TAB = /\t/g;
+const TAB_SPACES = "    ";
+
+/**
+ * `text` as one grid line. The grid keeps spaces as typed, so an indented EXPLAIN tree stays
+ * indented; a line break shows as `↵` and a tab as spaces, which `displayChars` can count.
+ */
+export function cellLine(text: string): string {
+  return text.replace(LINE_BREAK, LINE_BREAK_MARK).replace(TAB, TAB_SPACES);
+}
+
+/** What a grid cell draws and its column is measured by: `formatCell` on one line. */
+export function gridText(value: WireValue, typeClass?: TypeClass, formats?: CellFormats): string {
+  return cellLine(formatCell(value, typeClass, formats));
+}
+
 function rawText(value: Exclude<WireValue, null>): string {
   if (typeof value !== "object") return String(value);
   switch (value.kind) {

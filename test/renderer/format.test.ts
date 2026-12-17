@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatCell, groupDigits, RAW_FORMATS, type CellFormats } from "@table-craft/desktop/renderer/grid/format.js";
+import {
+  cellLine,
+  formatCell,
+  gridText,
+  groupDigits,
+  RAW_FORMATS,
+  type CellFormats,
+} from "@table-craft/desktop/renderer/grid/format.js";
 import { columnChars, HEADER_EXTRA_CHARS, widerChars } from "@table-craft/desktop/renderer/grid/widths.js";
 
 const GROUPED: CellFormats = { nullText: "∅", groupDigits: true };
@@ -43,5 +50,29 @@ describe("cell formats", () => {
     expect(widerChars([7], rows, ["integer"], GROUPED)).toEqual([9]);
     expect(widerChars([7], rows, ["integer"], RAW_FORMATS)).toEqual([7]);
     expect(widerChars([2], [[null]], ["integer"], { nullText: "(nothing)", groupDigits: false })).toEqual([9]);
+  });
+
+  it("givenIndentedText_whenDrawnInTheGrid_thenLeadingAndInnerSpacesKept", () => {
+    expect(cellLine("    └─TableFullScan_5")).toBe("    └─TableFullScan_5");
+    expect(gridText("a   b")).toBe("a   b");
+  });
+
+  it("givenLineBreaksAndTabs_whenDrawnInTheGrid_thenOneLineWithMarksAndSpaces", () => {
+    expect(cellLine("one\ntwo\r\nthree\rfour")).toBe("one↵two↵three↵four");
+    expect(cellLine("a\tb")).toBe("a    b");
+    expect(gridText({ kind: "json", text: '{\n  "a": 1\n}' }, "json")).toBe('{↵  "a": 1↵}');
+  });
+
+  it("givenLineBreaksAndTabs_whenFormattedForCopy_thenTheDatabaseTextIsKept", () => {
+    expect(formatCell("one\n\ttwo")).toBe("one\n\ttwo");
+  });
+
+  it("givenIndentedOrMultilineCells_whenWidthsMeasured_thenTheyCountWhatTheGridDraws", () => {
+    const columns = [{ name: "id", type: "varchar" }];
+    const tree = "      └─IndexRangeScan_12";
+
+    expect(columnChars(columns, [[tree]])).toEqual([tree.length]);
+    expect(widerChars([4], [["a\tb"]])).toEqual(["a    b".length]);
+    expect(widerChars([4], [["ab\r\ncd"]])).toEqual(["ab↵cd".length + 1]);
   });
 });

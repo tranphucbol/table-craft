@@ -10,8 +10,8 @@ import {
 } from "@table-craft/desktop/renderer/actions/gridActions.js";
 import { invoke, registry, useActionEnabled } from "@table-craft/desktop/renderer/actions/index.js";
 import { TemporalPicker } from "@table-craft/desktop/renderer/grid/TemporalPicker.js";
-import { DEFAULT_TEXT, formatCell, type CellFormats } from "@table-craft/desktop/renderer/grid/format.js";
-import { displayChars } from "@table-craft/desktop/renderer/grid/widths.js";
+import { cellLine, DEFAULT_TEXT, gridText, type CellFormats } from "@table-craft/desktop/renderer/grid/format.js";
+import { cellChars, displayChars } from "@table-craft/desktop/renderer/grid/widths.js";
 import { fittedTo, resizedTo, type ColumnLayout } from "@table-craft/desktop/renderer/model/columnLayout.js";
 import type { EditBuffer } from "@table-craft/desktop/renderer/model/editBuffer.js";
 import {
@@ -37,7 +37,7 @@ import {
   TYPE_GLYPHS,
 } from "@table-craft/desktop/renderer/ui/icons.js";
 
-export const CELL = "truncate border-r border-line px-cell leading-(--spacing-row)";
+export const CELL = "overflow-hidden text-ellipsis whitespace-pre border-r border-line px-cell leading-(--spacing-row)";
 const READ_ONLY_COLUMN_TITLE = " (read-only: not a column of the table)";
 
 /** What the grid asks of the store that owns its result: a console's or a table tab's. */
@@ -300,19 +300,19 @@ export function cellDisplay(
   typeClass: TypeClass,
   formats: CellFormats,
 ): { readonly text: string; readonly tone: "null" | "default" | null } {
-  if (pending?.kind === "text") return { text: pending.text, tone: null };
+  if (pending?.kind === "text") return { text: cellLine(pending.text), tone: null };
   if (pending?.kind === "null") return { text: formats.nullText, tone: "null" };
   if (pending?.kind === "default") return { text: DEFAULT_TEXT, tone: "default" };
-  if (pending?.kind === "boolean") return { text: formatCell(pending.value, typeClass, formats), tone: null };
+  if (pending?.kind === "boolean") return { text: gridText(pending.value, typeClass, formats), tone: null };
   if (pending?.kind === "bytes") {
     return {
-      text: formatCell({ kind: "bytes", preview: pending.preview, length: pending.length }, typeClass, formats),
+      text: gridText({ kind: "bytes", preview: pending.preview, length: pending.length }, typeClass, formats),
       tone: null,
     };
   }
   if (value === undefined) return { text: "…", tone: null };
   if (value === null) return { text: formats.nullText, tone: "null" };
-  return { text: formatCell(value, typeClass, formats), tone: null };
+  return { text: gridText(value, typeClass, formats), tone: null };
 }
 
 const MARK_CLASS: Readonly<Record<EditMark, string>> = {
@@ -441,7 +441,7 @@ export function HeaderCell({ ownerId, host, result, column, position, bounds, se
     const formats = currentFormats();
     for (const rows of Object.values(result.windows)) {
       for (const row of rows) {
-        widest = Math.max(widest, displayChars(formatCell(row[column] ?? null, typeClass, formats)));
+        widest = Math.max(widest, cellChars(row[column] ?? null, typeClass, formats));
       }
     }
     setLayout(fittedTo(result.layout, column, widest));

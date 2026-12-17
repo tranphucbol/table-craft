@@ -7,6 +7,10 @@ tab of their own, and an import reads a file into a table.
 
 The grid shows the first page of a result, 500 rows by default.
 
+A cell keeps its spaces, so the tree of an indented `EXPLAIN` plan lines up as it does on the
+server. A value on several lines shows on one, with `↵` where each line breaks and spaces for a tab;
+[open the value](#open-a-value) to read it as stored. Copy and export keep the stored text.
+
 ![Result grid](../media/grid.gif)
 
 ### Fetch more rows
