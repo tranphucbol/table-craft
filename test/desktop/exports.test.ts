@@ -26,6 +26,10 @@ const LOADED_SQLITE: PluginLoadResult = {
 const ROWS_1200 = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1200) SELECT i FROM n";
 const SMALL_CAP = 1_000;
 const SMALL_CAP_PAGE_ROWS = 500;
+/** The EXPLAIN rows that came out garbled in Excel: box drawing and Vietnamese. */
+const NON_ASCII_SELECT = "SELECT '├─IndexRangeScan_5(Build)' AS id, 'Thanh toán' AS note";
+const NON_ASCII_CSV = "id,note\n├─IndexRangeScan_5(Build),Thanh toán\n";
+const UTF8_MARK = [0xef, 0xbb, 0xbf];
 const ENDLESS = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT i, hex(randomblob(64)) FROM n";
 
 function harness(path: string): ExportHarness {
@@ -185,6 +189,78 @@ describe("engine exports", () => {
       `INSERT INTO "main"."edit_probe" ("label", "qty") VALUES ('first', 1);\n` +
         `INSERT INTO "main"."edit_probe" ("label", "qty") VALUES ('second', 2);\n`,
     );
+  });
+
+  it("givenByteOrderMark_whenResultExportedAsCsv_thenFileStartsWithUtf8Mark", async () => {
+    const directory = await folder();
+    const path = join(directory, "plan.csv");
+    const { connection, finished } = open(":memory:");
+    const sessionId = await openSession(connection);
+    const { handle } = await execute(connection, sessionId, NON_ASCII_SELECT);
+
+    const task = await start(connection, {
+      source: { kind: "result", handle, columns: [0, 1] },
+      format: "csv",
+      path,
+      byteOrderMark: true,
+    });
+    await finished(task.taskId);
+    const bytes = await readFile(path);
+
+    expect([...bytes.subarray(0, UTF8_MARK.length)]).toEqual(UTF8_MARK);
+    expect(bytes.subarray(UTF8_MARK.length).toString("utf8")).toBe(NON_ASCII_CSV);
+  });
+
+  it("givenNoByteOrderMark_whenResultExportedAsCsv_thenFileStartsWithHeader", async () => {
+    const directory = await folder();
+    const path = join(directory, "plan.csv");
+    const { connection, finished } = open(":memory:");
+    const sessionId = await openSession(connection);
+    const { handle } = await execute(connection, sessionId, NON_ASCII_SELECT);
+
+    const task = await start(connection, { source: { kind: "result", handle, columns: [0, 1] }, format: "csv", path });
+    await finished(task.taskId);
+
+    expect(await readFile(path, "utf8")).toBe(NON_ASCII_CSV);
+  });
+
+  it("givenByteOrderMarkTableTask_whenRetried_thenRetryWritesTheMarkToo", async () => {
+    const directory = await folder();
+    const path = join(directory, "probe.tsv");
+    const { connection, finished } = open(seededSqliteFile());
+    const task = await start(connection, {
+      source: { kind: "table", path: ["main"], relation: "edit_probe", columns: ["label"] },
+      format: "tsv",
+      path,
+      byteOrderMark: true,
+    });
+    await finished(task.taskId);
+    await rm(path);
+
+    const again = resultOf<ExportTask>(
+      await connection.handle({ id: 8, type: "export.retry", taskId: task.taskId, stallSeconds: STALL_SECONDS }),
+    );
+    await finished(again.taskId);
+
+    expect([...(await readFile(path)).subarray(0, UTF8_MARK.length)]).toEqual(UTF8_MARK);
+  });
+
+  it("givenByteOrderMark_whenResultExportedAsJson_thenNoMark", async () => {
+    const directory = await folder();
+    const path = join(directory, "plan.json");
+    const { connection, finished } = open(":memory:");
+    const sessionId = await openSession(connection);
+    const { handle } = await execute(connection, sessionId, NON_ASCII_SELECT);
+
+    const task = await start(connection, {
+      source: { kind: "result", handle, columns: [0] },
+      format: "json",
+      path,
+      byteOrderMark: true,
+    });
+    await finished(task.taskId);
+
+    expect((await readFile(path, "utf8")).startsWith("[")).toBe(true);
   });
 
   it("givenTask_whenCancelled_thenCancelledEventAndNoFile", async () => {

@@ -71,6 +71,8 @@ export interface DataSettings {
   readonly limitInSql: boolean;
   /** Seconds an export waits for the next row before it fails as stalled (decision 040). */
   readonly exportStallSeconds: number;
+  /** Open an exported CSV or TSV file with the UTF-8 byte order mark, so Excel reads it as UTF-8 (decision 182). */
+  readonly exportByteOrderMark: boolean;
   /** Which selection aggregates the grid's status line shows, in `AGGREGATE_NAMES` order (plan 043). */
   readonly aggregates: readonly AggregateName[];
   /** The largest file, in MiB, Load from File puts into a bytes cell. */
@@ -385,6 +387,7 @@ export const DEFAULT_SETTINGS: Settings = {
     fetchAllCap: 100_000,
     limitInSql: true,
     exportStallSeconds: 120,
+    exportByteOrderMark: true,
     aggregates: AGGREGATE_NAMES,
     blobLimitMb: 16,
     watchRetention: 10_000,
@@ -657,6 +660,8 @@ export function readSettings(input: unknown): Settings {
       exportStallSeconds: inRange(data.exportStallSeconds, EXPORT_STALL_SECONDS_RANGE)
         ? data.exportStallSeconds
         : defaults.data.exportStallSeconds,
+      exportByteOrderMark:
+        typeof data.exportByteOrderMark === "boolean" ? data.exportByteOrderMark : defaults.data.exportByteOrderMark,
       aggregates: Array.isArray(data.aggregates)
         ? AGGREGATE_NAMES.filter((name) => (data.aggregates as unknown[]).includes(name))
         : defaults.data.aggregates,

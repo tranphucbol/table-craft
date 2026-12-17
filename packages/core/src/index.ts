@@ -137,6 +137,8 @@ export {
   type SqlDialect,
 } from "./results/extract/index.js";
 export {
+  BYTE_ORDER_MARK,
+  BYTE_ORDER_MARK_FORMATS,
   EXPORT_FAILURE_REASONS,
   EXPORT_FORMATS,
   EXPORT_PROGRESS_INTERVAL_MS,
@@ -158,6 +160,7 @@ export {
   xlsxEncoder,
   xmlText,
   zipWriter,
+  type ByteOrderMarkOptions,
   type ExportClock,
   type ExportEncoder,
   type ExportEncoderOptions,

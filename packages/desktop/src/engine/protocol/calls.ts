@@ -238,7 +238,8 @@ export interface EngineCalls extends KeyAdvancedCalls, StreamCalls, IndexCalls {
   /**
    * Starts a background export to `path` and answers at once with the task; progress and the end
    * arrive as `ExportEvent`s (decision 040). The stall timeout is the `data.exportStallSeconds`
-   * setting, which the engine cannot read itself.
+   * setting, which the engine cannot read itself; so is `byteOrderMark`, the `data.exportByteOrderMark`
+   * setting, which opens a CSV or TSV file with the UTF-8 byte order mark (decision 182).
    */
   "export.start": {
     params: {
@@ -246,6 +247,7 @@ export interface EngineCalls extends KeyAdvancedCalls, StreamCalls, IndexCalls {
       readonly format: ExportTaskFormat;
       readonly path: string;
       readonly stallSeconds: number;
+      readonly byteOrderMark?: boolean;
     };
     result: ExportTask;
   };
