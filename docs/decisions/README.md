@@ -174,3 +174,4 @@ started, not when it is merged.
 | 179 | [Session settings that are not namespaces are a capability](179-session-settings-that-are-not-namespaces-are-a-capability.md)                                          |
 | 180 | [Agents propose datasources, and the user saves them](180-agents-propose-datasources-and-the-user-saves-them.md)                                                       |
 | 181 | [A field names the key file its passphrase unlocks](181-a-field-names-the-key-file-its-passphrase-unlocks.md)                                                          |
+| 182 | [CSV and TSV exports start with a byte order mark](182-csv-and-tsv-exports-start-with-a-byte-order-mark.md)                                                            |

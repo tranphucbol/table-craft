@@ -49,6 +49,12 @@ CSV, TSV, JSON, SQL Inserts or Markdown.
 To export, choose **Export Data…** on a result or on a table in the Database pane. It writes any of
 the copy formats, or Excel (XLSX).
 
+Files are UTF-8. A CSV or TSV file starts with the UTF-8 byte order mark, so Excel shows accents,
+other alphabets and symbols such as the `├─` of a query plan as they are instead of reading the file
+in the system's legacy code page. Copy never adds the mark. If a tool reads the mark as part of the
+first column name, turn off **Start CSV and TSV files with a byte order mark** in **Settings → Data
+Editor** (`data.exportByteOrderMark`).
+
 The export runs in the background and streams straight to disk, so a multi-gigabyte export uses
 flat memory. It never leaves a half-written file behind when the network drops, the disk fills or
 you cancel.
