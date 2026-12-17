@@ -8,6 +8,7 @@
  * puts that table back afterwards; SQLite runs get a fresh seeded file each time.
  */
 import { readFileSync } from "node:fs";
+import { BYTE_ORDER_MARK } from "@table-craft/core";
 import type { ElectronApplication, Locator, Page } from "playwright-core";
 import { expect } from "vitest";
 import {
@@ -75,7 +76,8 @@ export const EDIT_PROBE_RESET = [
 
 const TABLES_GROUP = "tables 6";
 const CUSTOMERS_SQL = "SELECT * FROM customers ORDER BY id";
-const CUSTOMERS_CSV = "id,name,email\n1,Ada Lovelace,ada@example.com\n2,Grace Hopper,grace@example.com\n";
+const CUSTOMERS_CSV =
+  BYTE_ORDER_MARK + "id,name,email\n1,Ada Lovelace,ada@example.com\n2,Grace Hopper,grace@example.com\n";
 const JOIN_SQL = "SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.total > 10";
 const ORDERS_SELECT = /^SELECT id, customer_id, total, placed_at\nFROM \S*orders\S*;$/;
 const ORDERS_OF_ADA = "customer_id = 1";

@@ -11,6 +11,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BYTE_ORDER_MARK } from "@table-craft/core";
 import type { Page } from "playwright-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { databaseEnabled, MYSQL_CONFIG } from "../support/databases.js";
@@ -76,7 +77,7 @@ async function readAllRows(page: Page): Promise<void> {
 /** The numbers in the CSV's one column, header dropped. */
 function exportedNumbers(path: string): number[] {
   const [header, ...lines] = readFileSync(path, "utf8").trimEnd().split(/\r?\n/);
-  expect(header).toBe("n");
+  expect(header).toBe(`${BYTE_ORDER_MARK}n`);
   return lines.map(Number);
 }
 
