@@ -93,7 +93,7 @@ behaviour, against every database the plan touches, each with a PNG in `docs/evi
 5. When a behaviour is a chain of actions (type, then a countdown stops, then deny), stills cannot
    show it: record it with `evidenceClipFor("NNN")` from `test/e2e/evidenceClip.ts` in the same run,
    then render the subtitled video and GIF for the pull request with
-   `scripts/evidence_video.mjs`, as [references/ui-evidence.md](references/ui-evidence.md) says.
+   `.agents/skills/local-testing/scripts/evidence_video.mjs`, as [references/ui-evidence.md](references/ui-evidence.md) says.
 
 Plans and evidence are git-ignored (decision 035); never commit them.
 
