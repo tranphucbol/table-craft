@@ -2,12 +2,18 @@
 
 /**
  * A tab with Reduce borders on (decision 183): no full-height divider or underline, a rounded fill
- * inset from the strip's edges by transparent borders, so the tab keeps its height and the strip its
- * size, and a short divider centred on its right edge. The divider hides beside the selected tab
+ * inset from the strip's edges by transparent borders (`REDUCED_TAB_INSET` or `REDUCED_ROW_TAB_INSET`),
+ * so the tab keeps its height and the strip its size, and a short divider centred on its right edge. The divider hides beside the selected tab
  * (`data-active`) and a hovered one, whose fill already parts them, and after the last tab.
  */
 export const REDUCED_TAB =
-  "reduced:relative reduced:rounded-md reduced:border-y-2 reduced:border-transparent reduced:bg-clip-padding reduced:after:absolute reduced:after:top-1/2 reduced:after:right-0 reduced:after:h-4 reduced:after:w-px reduced:after:-translate-y-1/2 reduced:after:bg-line reduced:last:after:hidden reduced:data-active:after:hidden reduced:hover:after:hidden reduced:[&:has(+[data-active])]:after:hidden reduced:[&:has(+:hover)]:after:hidden";
+  "reduced:relative reduced:rounded-md reduced:border-transparent reduced:bg-clip-padding reduced:after:absolute reduced:after:top-1/2 reduced:after:right-0 reduced:after:h-4 reduced:after:w-px reduced:after:-translate-y-1/2 reduced:after:bg-line reduced:last:after:hidden reduced:data-active:after:hidden reduced:hover:after:hidden reduced:[&:has(+[data-active])]:after:hidden reduced:[&:has(+:hover)]:after:hidden";
+
+/** The inset of an editor tab: room above and below its fill, as JetBrains Islands leaves it. */
+export const REDUCED_TAB_INSET = "reduced:border-y-4";
+
+/** The inset of a tab in a row-high strip, such as the result tabs, where four pixels leave too little fill. */
+export const REDUCED_ROW_TAB_INSET = "reduced:border-y-2";
 
 /**
  * The selected tab, as JetBrains Islands draws it: the selection tint inside a rounded accent outline,
