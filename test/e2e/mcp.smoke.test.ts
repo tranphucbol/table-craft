@@ -23,6 +23,7 @@ import { ACTIVITY_TARGET_CHARS } from "@table-craft/desktop/mcp/activity.js";
 import mysql from "@table-craft/plugin-mysql";
 import { MYSQL_CONFIG, REDIS_CONFIG, TIDB_CONFIG, WITHOUT_REDIS } from "../support/databases.js";
 import { seededSqliteFile } from "../support/sqliteFixture.js";
+import { evidenceClipFor } from "./evidenceClip.js";
 import { AgentClient, freePort } from "./mcpAgent.js";
 import {
   answerSecretPrompt,
@@ -64,6 +65,7 @@ const captureAskReads = evidenceFor("120");
 const captureSearch = evidenceFor("159");
 const captureFormat = evidenceFor("162");
 const captureNote = evidenceFor("183");
+const recordNote = evidenceClipFor("183");
 const writeSearch = evidenceTextFor("159");
 
 const TOKEN_PATTERN = /Bearer (tc_[\w-]+)/;
@@ -455,27 +457,43 @@ describe.runIf(SMOKE_ENABLED)("MCP server live test", () => {
       expect(answer.text).toContain("1 row affected");
       await expect.poll(() => chip(page).getAttribute("data-tone")).toBe("running");
 
+      const clip = await recordNote(running!.app, page, "deny-with-note");
       const again = agent.tool("run_query", { datasource: "shop", sql: RENAME_CUSTOMER });
       await expect.poll(() => chip(page).getAttribute("data-tone"), { timeout: LAUNCH_TIMEOUT_MS }).toBe("waiting");
+      await clip.moment("waiting", chip(page));
+      await clip.pause();
       await chip(page).click();
       const noted = approval(page);
       const note = noted.getByTestId("mcp-approval-note");
-      await note.fill(DENY_NOTE);
+      await note.waitFor({ timeout: LAUNCH_TIMEOUT_MS });
+      await clip.moment("opened", noted.getByTestId("mcp-approval-countdown"));
+      await clip.pause(1_500);
+      await clip.moment("typing", note);
+      await clip.type(note, DENY_NOTE);
       await expect.poll(() => noted.getByTestId("mcp-approval-countdown").textContent()).toBe("Waiting for you");
       expect(await noted.getByTestId("mcp-deny").textContent()).toBe("Deny and send note");
+      await clip.moment("held", noted.getByTestId("mcp-approval-countdown"));
       await captureNote(page, "01-approval-note-held");
+      await clip.pause(1_500);
       await note.fill("");
       await expect
         .poll(() => noted.getByTestId("mcp-approval-countdown").textContent())
         .toMatch(/Denied automatically in [01]:\d\d/);
       expect(await noted.getByTestId("mcp-deny").textContent()).toBe("Deny");
+      await clip.moment("cleared", noted.getByTestId("mcp-approval-countdown"));
       await captureNote(page, "02-approval-note-cleared");
-      await note.fill(DENY_NOTE);
+      await clip.pause(1_500);
+      await clip.moment("retyped", note);
+      await clip.type(note, DENY_NOTE);
+      await clip.pause();
       await note.press("Enter");
       const denied = await again;
       expect(denied.isError).toBe(true);
       expect(denied.text).toMatch(/denied/i);
       expect(denied.text).toContain(`The user said: "${DENY_NOTE}"`);
+      await clip.moment("denied", chip(page));
+      await clip.pause();
+      await clip.stop();
 
       const handed = agent.tool("run_query", { datasource: "shop", sql: "DELETE FROM orders WHERE id = 1" });
       await expect.poll(() => chip(page).getAttribute("data-tone"), { timeout: LAUNCH_TIMEOUT_MS }).toBe("waiting");

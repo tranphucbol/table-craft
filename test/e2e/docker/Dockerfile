@@ -11,14 +11,15 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # Xvfb is the display; openbox gives windows focus and activation the way a desktop does;
 # gnome-keyring is the secret service `safeStorage` encrypts with, as on a Linux desktop, and
 # libsecret-tools its `secret-tool`, which plan 035's import reads DataGrip passwords with. The
-# libraries are what `ldd` on the Electron binary asks for, plus GTK for its dialogs and menus.
+# libraries are what `ldd` on the Electron binary asks for, plus GTK for its dialogs and menus;
+# ffmpeg encodes a plan's evidence clips (`test/e2e/evidenceClip.ts`).
 RUN apt-get update && apt-get install -y --no-install-recommends \
       xvfb xauth openbox x11-utils xdotool xclip dbus dbus-x11 gnome-keyring libsecret-tools \
       libgtk-3-0 libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libdbus-1-3 \
       libx11-xcb1 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libxss1 libxtst6 \
       libxkbcommon0 libgbm1 libdrm2 libasound2 libcups2 libsecret-1-0 libnotify4 \
       locales fonts-dejavu-core fonts-liberation fonts-noto-core fonts-noto-color-emoji \
-      fonts-jetbrains-mono ca-certificates unzip zip \
+      fonts-jetbrains-mono ca-certificates unzip zip ffmpeg \
   && sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen && locale-gen \
   && fc-cache -f \
   && rm -rf /var/lib/apt/lists/*
