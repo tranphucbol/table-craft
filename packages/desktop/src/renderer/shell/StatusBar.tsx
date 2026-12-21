@@ -14,8 +14,8 @@ export function StatusBar() {
     <footer
       aria-label="Status bar"
       className={cn(
-        "flex h-status-bar shrink-0 items-center justify-between gap-gap bg-panel text-ink-muted",
-        islands ? cn(FRAME_SURFACE, STATUS_BAR_ISLAND_INSET) : "border-t border-line px-gap",
+        "flex h-status-bar shrink-0 items-center justify-between gap-gap text-ink-muted",
+        islands ? cn(FRAME_SURFACE, STATUS_BAR_ISLAND_INSET) : "border-t border-line bg-panel px-gap",
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-gap">

@@ -9,6 +9,7 @@ import {
   type Appearance,
   type DensityId,
   type Theme,
+  type WindowMaterial,
   type WindowStyle,
 } from "@table-craft/desktop/appearance/themes.js";
 import { appearanceVariables } from "@table-craft/desktop/renderer/appearance/apply.js";
@@ -122,6 +123,83 @@ describe("motion variables", () => {
       .filter((path) => MOTION_LITERAL.test(readFileSync(join(RENDERER, path), "utf8")));
 
     expect(offenders).toEqual([]);
+  });
+});
+
+function withReduceBorders(reduceBorders: boolean): Settings {
+  return { ...DEFAULT_SETTINGS, appearance: { ...DEFAULT_SETTINGS.appearance, reduceBorders } };
+}
+
+describe("reduce borders", () => {
+  it("givenDefaults_whenAppearanceBuilt_thenBordersAreFull", () => {
+    expect(appearanceOf(DEFAULT_SETTINGS, BUILT_IN_THEMES.dark, NO_PREFERENCE).reduceBorders).toBe(false);
+  });
+
+  it("givenReduceBorders_whenThemeIsDarkOrLight_thenBordersAreReduced", () => {
+    expect(appearanceOf(withReduceBorders(true), BUILT_IN_THEMES.dark, NO_PREFERENCE).reduceBorders).toBe(true);
+    expect(appearanceOf(withReduceBorders(true), BUILT_IN_THEMES.light, NO_PREFERENCE).reduceBorders).toBe(true);
+  });
+
+  it("givenReduceBorders_whenThemeIsHighContrast_thenBordersStayFull", () => {
+    expect(appearanceOf(withReduceBorders(true), BUILT_IN_THEMES.highContrast, NO_PREFERENCE).reduceBorders).toBe(
+      false,
+    );
+  });
+});
+
+function withMaterial(windowMaterial: WindowMaterial, windowStyle: WindowStyle = "islands"): Settings {
+  return { ...DEFAULT_SETTINGS, appearance: { ...DEFAULT_SETTINGS.appearance, windowMaterial, windowStyle } };
+}
+
+describe("window material", () => {
+  it("givenDefaults_whenAppearanceBuilt_thenStrong", () => {
+    expect(appearanceOf(DEFAULT_SETTINGS, BUILT_IN_THEMES.dark, NO_PREFERENCE).material.material).toBe("strong");
+  });
+
+  it("givenStrong_whenVariablesBuilt_thenFrameAndMenusLetTheBackdropThrough", () => {
+    const theme = BUILT_IN_THEMES.dark;
+    const variables = appearanceVariables(appearanceOf(withMaterial("strong"), theme, NO_PREFERENCE));
+
+    expect(variables).toMatchObject({
+      "--tc-window-fill": "transparent",
+      "--tc-frame-fill": `${frameColors(theme).frame}9e`,
+      "--tc-frame-ink-muted": theme.colors.ink,
+      "--tc-menu-fill": `${theme.colors.raised}cc`,
+      "--tc-menu-backdrop": "blur(12px) saturate(90%)",
+      "--tc-palette-fill": `${theme.colors.panel}b3`,
+      "--tc-palette-backdrop": "blur(16px) saturate(90%)",
+    });
+  });
+
+  it("givenSolid_whenVariablesBuilt_thenEverySurfaceIsOpaque", () => {
+    const theme = BUILT_IN_THEMES.light;
+    const variables = appearanceVariables(appearanceOf(withMaterial("solid"), theme, NO_PREFERENCE));
+
+    expect(variables).toMatchObject({
+      "--tc-window-fill": theme.colors.canvas,
+      "--tc-frame-fill": frameColors(theme).frame,
+      "--tc-frame-ink-muted": theme.colors.inkMuted,
+      "--tc-menu-fill": theme.colors.raised,
+      "--tc-menu-backdrop": "none",
+      "--tc-palette-fill": theme.colors.panel,
+    });
+  });
+
+  it("givenStrong_whenHighContrastClassicOrReducedTransparency_thenSolid", () => {
+    const materialOf = (appearance: Appearance) => appearance.material.material;
+
+    expect(materialOf(appearanceOf(withMaterial("strong"), BUILT_IN_THEMES.highContrast, NO_PREFERENCE))).toBe("solid");
+    expect(materialOf(appearanceOf(withMaterial("strong", "classic"), BUILT_IN_THEMES.dark, NO_PREFERENCE))).toBe(
+      "solid",
+    );
+    expect(
+      materialOf(
+        appearanceOf(withMaterial("strong"), BUILT_IN_THEMES.dark, {
+          prefersReducedMotion: false,
+          prefersReducedTransparency: true,
+        }),
+      ),
+    ).toBe("solid");
   });
 });
 

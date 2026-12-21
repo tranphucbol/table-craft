@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { WINDOW_STYLES, type DensityId, type WindowStyle } from "@table-craft/desktop/appearance/themes.js";
+import type { DensityId } from "@table-craft/desktop/appearance/themes.js";
 import { useShortcut } from "@table-craft/desktop/renderer/actions/shortcuts.js";
 import { ACTION_IDS } from "@table-craft/desktop/renderer/actions/appActions.js";
 import { LOG_ACTION_IDS } from "@table-craft/desktop/renderer/actions/logActions.js";
@@ -29,6 +29,7 @@ import {
   useDraft,
 } from "@table-craft/desktop/renderer/dialogs/settingsParts.js";
 import { ThemePicker } from "@table-craft/desktop/renderer/dialogs/ThemePicker.js";
+import { WindowFields } from "@table-craft/desktop/renderer/dialogs/WindowSettings.js";
 import { Dropdown, type DropdownOption } from "@table-craft/desktop/renderer/ui/Dropdown.js";
 import { installedFontFamilies, type FontFamilies } from "@table-craft/desktop/renderer/settings/fonts.js";
 import { useSettings } from "@table-craft/desktop/renderer/state/settings.js";
@@ -95,11 +96,6 @@ const DENSITY_LABELS: Readonly<Record<DensityId, string>> = {
   compact: "Compact",
 };
 
-const WINDOW_STYLE_LABELS: Readonly<Record<WindowStyle, string>> = {
-  islands: "Islands",
-  classic: "Classic",
-};
-
 const BRAND_ICON_COLOR_LABELS: Readonly<Record<BrandIconColor, string>> = {
   brand: "Brand colours",
   gray: "Gray",
@@ -135,6 +131,8 @@ const RESTORE: Readonly<Record<SettingsPage, (current: Settings) => Settings>> =
       density: DEFAULT_SETTINGS.appearance.density,
       motion: DEFAULT_SETTINGS.appearance.motion,
       windowStyle: DEFAULT_SETTINGS.appearance.windowStyle,
+      reduceBorders: DEFAULT_SETTINGS.appearance.reduceBorders,
+      windowMaterial: DEFAULT_SETTINGS.appearance.windowMaterial,
       fonts: { ...current.appearance.fonts, ui: DEFAULT_SETTINGS.appearance.fonts.ui },
       systemTitleBar: DEFAULT_SETTINGS.appearance.systemTitleBar,
       brandIcons: DEFAULT_SETTINGS.appearance.brandIcons,
@@ -307,33 +305,9 @@ function AppearancePage() {
       <BrandIconsField />
       <BrandIconColorField />
       <SectionTitle>Window</SectionTitle>
-      <WindowStyleField />
+      <WindowFields />
       <TitleBarField />
     </>
-  );
-}
-
-/** Islands draws each pane as a card on the window frame, as JetBrains' 2025.3 look does (decision 141). */
-function WindowStyleField() {
-  const windowStyle = useSettings((state) => state.settings.appearance.windowStyle);
-  return (
-    <FieldRow label="Style">
-      <div role="radiogroup" aria-label="Window style" className="flex gap-gap">
-        {WINDOW_STYLES.map((style) => (
-          <label key={style} className="flex items-center gap-1">
-            <input
-              type="radio"
-              name="windowStyle"
-              checked={windowStyle === style}
-              onChange={() =>
-                update((current) => ({ ...current, appearance: { ...current.appearance, windowStyle: style } }))
-              }
-            />
-            {WINDOW_STYLE_LABELS[style]}
-          </label>
-        ))}
-      </div>
-    </FieldRow>
   );
 }
 

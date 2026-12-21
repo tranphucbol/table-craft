@@ -6,11 +6,13 @@
  */
 import type { ContrastLevel } from "./contrast.js";
 import { frameColors, type FrameColors, type WindowStyle } from "./islands.js";
+import { materialTokens, type MaterialTokens } from "./material.js";
 import { MOTION, type MotionTokens } from "./motion.js";
 import { PORTED_THEME_IDS, PORTED_THEMES, type PortedThemeId } from "./themes/index.js";
 
 export * from "./contrast.js";
 export * from "./islands.js";
+export * from "./material.js";
 export { PORTED_THEME_IDS, PORTED_THEMES, type PortedThemeId } from "./themes/index.js";
 
 /** Mirrors `DATASOURCE_COLORS` in the bridge; a datasource stores the name, the theme the value. */
@@ -137,7 +139,10 @@ export interface Appearance {
   readonly density: DensityTokens;
   readonly motion: MotionTokens;
   readonly windowStyle: WindowStyle;
+  /** Draw the lines inside the window only where nothing else separates (the Reduce borders setting). */
+  readonly reduceBorders: boolean;
   readonly frame: FrameColors;
+  readonly material: MaterialTokens;
   readonly elevation: ElevationShadows;
 }
 
@@ -425,7 +430,9 @@ export const DEFAULT_APPEARANCE: Appearance = {
   density: COMFORTABLE_DENSITY,
   motion: MOTION.full,
   windowStyle: "islands",
+  reduceBorders: false,
   frame: frameColors(BUILT_IN_THEMES.dark),
+  material: materialTokens("solid", BUILT_IN_THEMES.dark.colorScheme),
   elevation: ELEVATION[BUILT_IN_THEMES.dark.colorScheme],
 };
 

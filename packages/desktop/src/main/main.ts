@@ -23,6 +23,7 @@ import {
 } from "electron";
 import { createKnownHosts, expandHome, openQueryHistory, type HistoryRun } from "@table-craft/core";
 import { windowChrome } from "@table-craft/desktop/main/chrome.js";
+import { applyBacking, windowBacking } from "@table-craft/desktop/main/windowMaterial.js";
 import { createCloseGuard } from "@table-craft/desktop/main/closeGuard.js";
 import { createConsoleFiles, type DirectoryFileSystem } from "@table-craft/desktop/main/consoleFiles.js";
 import {
@@ -116,13 +117,7 @@ import type { McpStatus } from "@table-craft/desktop/settings/mcp.js";
 import { createDatasourceProposals } from "@table-craft/desktop/main/datasourceProposals.js";
 import { effectiveChannel } from "@table-craft/desktop/settings/channel.js";
 import { DEFAULT_REGISTRY_URL, DEFAULT_SETTINGS, withRegistryPackage } from "@table-craft/desktop/settings/settings.js";
-import {
-  DENSITIES,
-  resolveTheme,
-  windowBackground,
-  type DensityTokens,
-  type Theme,
-} from "@table-craft/desktop/appearance/themes.js";
+import { DENSITIES, resolveTheme, type DensityTokens, type Theme } from "@table-craft/desktop/appearance/themes.js";
 import { ENGINE_PORT_MESSAGE, type DatasourceConfig, type HostKeyOffer } from "@table-craft/desktop/engine/protocol.js";
 import { DEFAULT_LOG_LEVEL, enabled, LOG_READ_LIMIT, type LogRecord } from "@table-craft/desktop/log/record.js";
 import {
@@ -490,16 +485,17 @@ function applyWindowAppearance(settings: SettingsService): Theme {
   const { theme } = resolveTheme(choice, system, themes);
   if (choice !== "system") pointAt(theme.colorScheme);
   const { windowStyle } = current.appearance;
+  const backing = windowBacking(theme, current.appearance);
   const chrome = windowChrome({
     platform: process.platform,
     theme,
     density: densityOf(settings),
     systemTitleBar: false,
     windowStyle,
+    translucent: backing.translucent,
   });
-  const background = windowBackground(theme, windowStyle);
   for (const window of BrowserWindow.getAllWindows()) {
-    window.setBackgroundColor(background);
+    applyBacking(window, backing);
     if (!customTitleBars.has(window)) continue;
     if (chrome.overlay !== null) window.setTitleBarOverlay(chrome.overlay);
     if (chrome.trafficLights !== null) window.setWindowButtonPosition(chrome.trafficLights);
@@ -509,13 +505,16 @@ function applyWindowAppearance(settings: SettingsService): Theme {
 
 function createWindow(settings: SettingsService): void {
   const theme = applyWindowAppearance(settings);
-  const { systemTitleBar, windowStyle } = settings.snapshot().settings.appearance;
+  const appearance = settings.snapshot().settings.appearance;
+  const { systemTitleBar, windowStyle } = appearance;
+  const backing = windowBacking(theme, appearance);
   const chrome = windowChrome({
     platform: process.platform,
     theme,
     density: densityOf(settings),
     systemTitleBar,
     windowStyle,
+    translucent: backing.translucent,
   });
   const window = new BrowserWindow({
     title: APP_NAME,
@@ -523,7 +522,7 @@ function createWindow(settings: SettingsService): void {
     height: WINDOW_HEIGHT,
     show: false,
     // The first frame, before the renderer's bundle runs, is already what the shell paints.
-    backgroundColor: windowBackground(theme, windowStyle),
+    backgroundColor: backing.background,
     ...chrome.options,
     // macOS takes the window's icon from the app bundle, or the dock in development.
     ...(process.platform === MAC_PLATFORM ? {} : { icon: paths.icon }),
@@ -534,6 +533,8 @@ function createWindow(settings: SettingsService): void {
       nodeIntegration: false,
     },
   });
+  // Hidden until its first frame, so the material set now is there when it shows.
+  applyBacking(window, backing);
   if (!systemTitleBar) customTitleBars.add(window);
   if (!systemTitleBar && process.platform !== MAC_PLATFORM) {
     window.setMenuBarVisibility(false);
@@ -898,7 +899,9 @@ void app.whenReady().then(async () => {
   const updates = await startUpdater(directory, settings);
   updater = updates;
   nativeTheme.on("updated", () => {
-    if (settings.snapshot().settings.appearance.theme === "system") applyWindowAppearance(settings);
+    // `updated` also reports the OS's Reduce transparency, which a material other than Solid follows.
+    const { theme, windowMaterial } = settings.snapshot().settings.appearance;
+    if (theme === "system" || windowMaterial !== "solid") applyWindowAppearance(settings);
   });
   registerIpc<WebContents>(ipcMain, {
     service,

@@ -1,0 +1,173 @@
+/**
+ * Reduce borders (decision 183): off by default, on it drops the result tab strip and toolbar
+ * lines while the editor strip and the grid keep theirs, and High contrast keeps every border. SQLite on a seeded file, so it needs only a
+ * display and a fresh build:
+ *
+ *   TABLE_CRAFT_EVIDENCE_DIR=docs/evidence/reduce-borders bun run test:smoke:headless test/e2e/reduceBorders.smoke.test.ts
+ */
+import type { Locator, Page } from "playwright-core";
+import { afterEach, describe, expect, it } from "vitest";
+import { seededSqliteFile } from "../support/sqliteFixture.js";
+import {
+  CLOSE_HOOK_TIMEOUT_MS,
+  closeApp,
+  editorTabs,
+  EVIDENCE_WINDOW,
+  evidenceFor,
+  launchApp,
+  newProfile,
+  openConsoleOn,
+  runStatement,
+  SCENARIO_TIMEOUT_MS,
+  seedSettings,
+  setWindowSize,
+  SMOKE_ENABLED,
+  waitUntilReady,
+  type RunningApp,
+} from "./harness.js";
+
+const captureWindow = evidenceFor("reduce-borders");
+
+const REDUCE_BORDERS_ATTRIBUTE = "data-reduce-borders";
+const TRANSPARENT = "rgba(0, 0, 0, 0)";
+const ISLAND = "xpath=ancestor::div[contains(@class, 'rounded-island')][1]";
+const QUERY = "SELECT * FROM type_probe ORDER BY id";
+/** Three, so the evidence shows the selected tab among inactive ones. */
+const CONSOLES = 3;
+
+interface Borders {
+  readonly top: string;
+  readonly bottom: string;
+  readonly right: string;
+}
+
+interface Style {
+  readonly borderTopColor: string;
+  readonly borderBottomColor: string;
+  readonly borderRightColor: string;
+  readonly backgroundColor: string;
+}
+
+/** The few DOM members the evaluation touches; the e2e program is compiled without the DOM lib. */
+interface Styled {
+  readonly ownerDocument: { readonly defaultView: { getComputedStyle(element: Styled): Style } };
+}
+
+function bordersOf(locator: Locator): Promise<Borders> {
+  return locator.evaluate((element: Styled) => {
+    const style = element.ownerDocument.defaultView.getComputedStyle(element);
+    return { top: style.borderTopColor, bottom: style.borderBottomColor, right: style.borderRightColor };
+  });
+}
+
+function backgroundOf(locator: Locator): Promise<string> {
+  return locator.evaluate(
+    (element: Styled) => element.ownerDocument.defaultView.getComputedStyle(element).backgroundColor,
+  );
+}
+
+function reduced(page: Page): Promise<boolean> {
+  return page
+    .locator("html")
+    .evaluate(
+      (element: { hasAttribute(name: string): boolean }, name: string) => element.hasAttribute(name),
+      REDUCE_BORDERS_ATTRIBUTE,
+    );
+}
+
+function editorStrip(page: Page): Locator {
+  return page.getByRole("tablist", { name: "Editor tabs" });
+}
+
+function resultStrip(page: Page): Locator {
+  return page.getByRole("tablist", { name: "Results" });
+}
+
+function firstCell(page: Page): Locator {
+  return page.getByRole("grid").getByRole("gridcell").first();
+}
+
+describe.runIf(SMOKE_ENABLED)("reduce borders live test", () => {
+  let running: RunningApp | null = null;
+
+  afterEach(async () => {
+    const current = running;
+    running = null;
+    await closeApp(current?.app);
+  }, CLOSE_HOOK_TIMEOUT_MS);
+
+  async function launch(appearance: object): Promise<Page> {
+    const userDataDir = newProfile();
+    seedSettings(userDataDir, { version: 1, appearance });
+    running = await launchApp(
+      { id: "lite", pluginId: "sqlite", config: { path: seededSqliteFile() } },
+      { userDataDir },
+    );
+    const { page } = running;
+    await setWindowSize(running.app, EVIDENCE_WINDOW);
+    await waitUntilReady(page);
+    await openConsoleOn(page, "lite");
+    await openConsoleOn(page, "lite");
+    await expect.poll(() => editorTabs(page).count()).toBe(CONSOLES);
+    await waitUntilReady(page);
+    await runStatement(page, QUERY);
+    await firstCell(page).waitFor();
+    return page;
+  }
+
+  it(
+    "givenDefaultSettings_whenWindowOpens_thenEveryBorderStays",
+    async () => {
+      const page = await launch({ theme: "dark" });
+
+      expect(await reduced(page)).toBe(false);
+      expect((await bordersOf(editorStrip(page))).bottom).not.toBe(TRANSPARENT);
+      await captureWindow(page, "01-default-full-borders");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "givenReduceBorders_whenWindowOpens_thenResultStripLineGoesAndGridLinesStay",
+    async () => {
+      const page = await launch({ theme: "dark", reduceBorders: true });
+      const cellLine = (await bordersOf(firstCell(page))).right;
+      const resultTabs = page.getByRole("tablist", { name: "Results" }).getByRole("tab");
+
+      expect(await reduced(page)).toBe(true);
+      expect((await bordersOf(editorStrip(page))).bottom).not.toBe(TRANSPARENT);
+      expect((await bordersOf(resultStrip(page))).bottom).toBe(TRANSPARENT);
+      expect(cellLine).not.toBe(TRANSPARENT);
+      expect((await bordersOf(editorStrip(page).locator(ISLAND))).top).toBe(TRANSPARENT);
+      expect(await backgroundOf(resultTabs.last())).not.toBe(await backgroundOf(resultTabs.first()));
+      await page.getByRole("treeitem", { name: "main" }).click();
+      await captureWindow(page, "02-reduced-dark");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "givenReduceBordersOnLight_whenWindowOpens_thenResultStripLineGoes",
+    async () => {
+      const page = await launch({ theme: "light", reduceBorders: true });
+
+      expect(await reduced(page)).toBe(true);
+      expect((await bordersOf(resultStrip(page))).bottom).toBe(TRANSPARENT);
+      await page.getByRole("treeitem", { name: "main" }).click();
+      await captureWindow(page, "03-reduced-light");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "givenReduceBordersWithHighContrast_whenWindowOpens_thenEveryBorderStays",
+    async () => {
+      const page = await launch({ theme: "highContrast", reduceBorders: true });
+
+      expect(await reduced(page)).toBe(false);
+      expect((await bordersOf(resultStrip(page))).bottom).not.toBe(TRANSPARENT);
+      await captureWindow(page, "04-high-contrast-keeps-borders");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+});

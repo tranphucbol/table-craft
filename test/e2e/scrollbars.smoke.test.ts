@@ -1,5 +1,5 @@
 /**
- * Plan 034's live test: scrollbars take the theme, and a one-line filter field or a strip too short
+ * Plan 034's live test: scrollbars are small and take the theme, and a one-line filter field or a strip too short
  * for a bar draws none. Gated, because it needs a display and a fresh build:
  *
  *   TABLE_CRAFT_EVIDENCE_DIR=docs/evidence/034 bun run test:smoke:headless test/e2e/scrollbars.smoke.test.ts
@@ -50,17 +50,36 @@ const NARROW_WINDOW = { width: 420, height: 600 } as const;
 const RESULT_COUNT = 10;
 const MANY_RESULTS = Array.from({ length: RESULT_COUNT }, (_, index) => `SELECT ${String(index + 1)} AS n;`).join("\n");
 
+/** `--tc-scrollbar-size` in `app.css`. */
+const SCROLLBAR_SIZE_PX = 8;
+
 /** The few DOM members the evaluation touches; the e2e program is compiled without the DOM lib. */
 interface Element {
+  readonly offsetWidth: number;
+  readonly clientWidth: number;
   readonly ownerDocument: {
-    readonly defaultView: { getComputedStyle(element: Element): { readonly scrollbarColor: string } };
+    readonly defaultView: {
+      getComputedStyle(element: Element): { readonly scrollbarColor: string; readonly scrollbarWidth: string };
+    };
   };
 }
 
-function scrollbarColor(locator: Locator): Promise<string> {
-  return locator
-    .first()
-    .evaluate((element: Element) => element.ownerDocument.defaultView.getComputedStyle(element).scrollbarColor);
+interface ScrollbarStyle {
+  /** Width the vertical bar takes from the box. */
+  readonly barWidth: number;
+  readonly scrollbarColor: string;
+  readonly scrollbarWidth: string;
+}
+
+function scrollbarStyle(locator: Locator): Promise<ScrollbarStyle> {
+  return locator.first().evaluate((element: Element) => {
+    const style = element.ownerDocument.defaultView.getComputedStyle(element);
+    return {
+      barWidth: element.offsetWidth - element.clientWidth,
+      scrollbarColor: style.scrollbarColor,
+      scrollbarWidth: style.scrollbarWidth,
+    };
+  });
 }
 
 interface ScrollBox {
@@ -89,9 +108,8 @@ function scrollMetrics(scroller: Locator): Promise<ScrollMetrics> {
   });
 }
 
-function scrollers(page: Page): { root: Locator; grid: Locator; editor: Locator } {
+function scrollers(page: Page): { grid: Locator; editor: Locator } {
   return {
-    root: page.locator("html"),
     grid: page.getByRole("grid"),
     editor: page.locator('[data-testid="sql-editor"] .cm-scroller'),
   };
@@ -137,7 +155,7 @@ describe.runIf(SMOKE_ENABLED)("themed scrollbars live test", () => {
   }, CLOSE_HOOK_TIMEOUT_MS);
 
   it(
-    "givenScrollingEditorAndGrid_whenThemesChosen_thenEveryScrollbarTakesTheThemeColour",
+    "givenScrollingEditorAndGrid_whenThemesChosen_thenEveryScrollerDrawsTheSmallThemedBar",
     async () => {
       running = await launchApp({ id: "lite", pluginId: "sqlite", config: { path: seededSqliteFile() } });
       const { page } = running;
@@ -145,18 +163,20 @@ describe.runIf(SMOKE_ENABLED)("themed scrollbars live test", () => {
       await waitUntilReady(page);
       await runStatement(page, QUERY);
 
-      const seen = new Set<string>();
       for (const id of THEMES) {
         await setTheme(page, BUNDLED_THEMES[id].name);
-        const { root, grid, editor } = scrollers(page);
-        const colour = await scrollbarColor(root);
-        expect(colour).not.toBe("auto");
-        expect(await scrollbarColor(grid)).toBe(colour);
-        expect(await scrollbarColor(editor)).toBe(colour);
-        seen.add(colour);
+        const { grid, editor } = scrollers(page);
+        for (const scroller of [grid, editor]) {
+          // Either standard property would make Chromium drop the `::-webkit-scrollbar` styles.
+          expect(await scrollbarStyle(scroller)).toEqual({
+            barWidth: SCROLLBAR_SIZE_PX,
+            scrollbarColor: "auto",
+            scrollbarWidth: "auto",
+          });
+        }
+        await grid.hover();
         await captureWindow(page, id);
       }
-      expect(seen.size).toBe(THEMES.length);
     },
     SCENARIO_TIMEOUT_MS * 2,
   );

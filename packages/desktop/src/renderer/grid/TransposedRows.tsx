@@ -142,7 +142,7 @@ export function TransposedRows({ ownerId, result, visible, host, edits }: RowsPr
       <div ref={probe} aria-hidden className="invisible absolute h-0" style={{ width: `${String(RECORD_CHARS)}ch` }} />
       <div
         role="row"
-        className="sticky top-0 z-20 flex h-row border-b border-line bg-panel"
+        className="sticky top-0 z-20 flex h-row border-b border-line bg-panel reduced:bg-canvas"
         style={{ width: rowWidth }}
       >
         <div className="sticky left-0 z-30 shrink-0 border-r border-line bg-panel" style={{ width: nameWidth }} />
