@@ -39,9 +39,6 @@ export function appearanceVariables(appearance: Appearance): Readonly<Record<str
     "--tc-frame": frame.frame,
     "--tc-frame-raised": frame.frameRaised,
     "--tc-island-edge": frame.islandEdge,
-    // A canvas edge is there only to vanish; under Reduce borders the chrome band meets it and would
-    // show it as a dark outline, so it goes transparent and the island's fill stops inside it.
-    "--tc-island-edge-reduced": frame.islandEdge === colors.canvas ? TRANSPARENT : frame.islandEdge,
     // A material other than Solid lets the OS's own material behind the window through the frame.
     "--tc-window-fill": material.material === "solid" ? colors.canvas : TRANSPARENT,
     "--tc-frame-fill": withAlpha(frame.frame, material.frameAlpha),

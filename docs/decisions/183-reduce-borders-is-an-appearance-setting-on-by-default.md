@@ -26,8 +26,9 @@ it:
   island gap to 2 px, so the islands sit closer together and to the window edge;
 - an inner resize handle becomes a 6 px band of the chrome tone with a short grip centred in it,
   `ink` on hover and `accent` on focus and drag;
-- an island's edge, drawn in `canvas` only to vanish, goes transparent, since the chrome band would
-  show it as a dark outline; an edge a low-contrast frame needs stays;
+- an island's edge goes transparent in every theme, including the ported ones whose frame stops
+  short of 1.20:1 and draw the edge in `border` without the setting: the frame's tone step and the
+  2 px gap separate the islands, as they do in JetBrains' own Islands themes;
 - tree rows in the Database and Services tool windows draw their hover and selection as a rounded
   shape inset from the pane's sides;
 - the result grid header takes the row colour; the grid keeps every line (toolbar, header, column,
