@@ -1,29 +1,29 @@
 {
   "schema": 1,
-  "version": "1.30.0-beta.1",
+  "version": "1.50.0-beta.1",
   "channel": "beta",
-  "notesUrl": "https://github.com/tranphucbol/table-craft/releases/tag/v1.30.0-beta.1",
+  "notesUrl": "https://github.com/tranphucbol/table-craft/releases/tag/v1.50.0-beta.1",
   "minimumVersion": null,
   "assets": {
     "darwin-arm64": {
-      "url": "https://github.com/tranphucbol/table-craft/releases/download/v1.30.0-beta.1/TableCraft-1.30.0-beta.1-arm64.zip",
-      "size": 127537803,
-      "sha256": "64960f0d3b071f703aefcaba5eb53bea2a3cd6bdfa3a65e557514144ac22e25e"
+      "url": "https://github.com/tranphucbol/table-craft/releases/download/v1.50.0-beta.1/TableCraft-1.50.0-beta.1-arm64.zip",
+      "size": 127912525,
+      "sha256": "ca8488a055817a574f777cc022e78a61e6a8b58d446c69a256cf8f46f7854ad7"
     },
     "win32-x64": {
-      "url": "https://github.com/tranphucbol/table-craft/releases/download/v1.30.0-beta.1/TableCraft-1.30.0-beta.1-x64.exe",
-      "size": 107344108,
-      "sha256": "2bf02d9fb6c0e2046a7b858e8f00632617c2c2fd2b5b7150a8c1f6327e0f1129"
+      "url": "https://github.com/tranphucbol/table-craft/releases/download/v1.50.0-beta.1/TableCraft-1.50.0-beta.1-x64.exe",
+      "size": 107650551,
+      "sha256": "782154108c0e005ce6e5d5493e3ffa1fbc434ab6d9d61a748426f17ad1dd9286"
     },
     "darwin-x64": {
-      "url": "https://github.com/tranphucbol/table-craft/releases/download/v1.30.0-beta.1/TableCraft-1.30.0-beta.1-x64.zip",
-      "size": 133201097,
-      "sha256": "ea6f61538a89cb9e4fc14060ca427026e9d0b26b1e2f27a25a938dbe1015a56b"
+      "url": "https://github.com/tranphucbol/table-craft/releases/download/v1.50.0-beta.1/TableCraft-1.50.0-beta.1-x64.zip",
+      "size": 133575835,
+      "sha256": "3fdc676133e7b97ecca975065b0eae542e2bce846ac1d1042567dc2e2a51a200"
     },
     "linux-x64": {
-      "url": "https://github.com/tranphucbol/table-craft/releases/download/v1.30.0-beta.1/TableCraft-1.30.0-beta.1-x86_64.AppImage",
-      "size": 132873365,
-      "sha256": "91114e8d3c190b32c8286ec8382839e940c8198c8dc8365ff91549427b74b454"
+      "url": "https://github.com/tranphucbol/table-craft/releases/download/v1.50.0-beta.1/TableCraft-1.50.0-beta.1-x86_64.AppImage",
+      "size": 133255108,
+      "sha256": "d27dc74d64cb581fabcc9df7a50f700093e11d0e398747d1fa0d30ccc980a252"
     }
   }
 }
