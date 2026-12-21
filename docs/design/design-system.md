@@ -527,7 +527,9 @@ on the main toolbar, stripes and status bar) set `--tc-panel` to `--tc-frame` an
 **Reduce borders** is on: then the island sets `--tc-panel` to `--tc-chrome`, half way from
 `canvas` to the frame, so its bars step off the editor and grid body, the `reduced:` variant turns
 result tab strip and toolbar lines transparent, tab dividers shorten, inner handles become a band with a grip,
-and the editor tab strip, line-number gutter and result grid keep their lines (decision 183). The shell's
+and the editor tab strip, line-number gutter and result grid keep their lines, all in one softer
+`--tc-border-soft` (`border` 55 % into `canvas`) that the island sets as its `--tc-border`
+(decision 183). The shell's
 four resize handles (`Handle` with `gutter`) become the transparent gaps between islands, marked
 by a 2 px bar centred in the gap: `ink-muted` on hover, `accent` while dragged or focused from the
 keyboard; inner handles, such as the split editor's and the result panel's, stay 1 px lines. An

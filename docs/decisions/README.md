@@ -175,5 +175,5 @@ started, not when it is merged.
 | 180 | [Agents propose datasources, and the user saves them](180-agents-propose-datasources-and-the-user-saves-them.md)                                                       |
 | 181 | [A field names the key file its passphrase unlocks](181-a-field-names-the-key-file-its-passphrase-unlocks.md)                                                          |
 | 182 | [CSV and TSV exports start with a byte order mark](182-csv-and-tsv-exports-start-with-a-byte-order-mark.md)                                                            |
-| 183 | [Reduce borders is an opt-in appearance setting](183-reduce-borders-is-an-opt-in-appearance-setting.md)                                                                |
+| 183 | [Reduce borders is an appearance setting, on by default](183-reduce-borders-is-an-appearance-setting-on-by-default.md)                                                 |
 | 184 | [Window material lets the desktop through the frame, never the islands](184-window-material-lets-the-desktop-through-the-frame.md)                                     |

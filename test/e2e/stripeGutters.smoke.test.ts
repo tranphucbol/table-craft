@@ -81,14 +81,15 @@ describe.runIf(SMOKE_ENABLED)("stripe gutters live test", () => {
     return running.page;
   }
 
-  for (const { density, gap, evidence } of [
-    { density: "comfortable", gap: 5, evidence: "01-islands-comfortable" },
-    { density: "compact", gap: 4, evidence: "02-islands-compact" },
+  for (const { density, reduceBorders, gap, evidence } of [
+    { density: "comfortable", reduceBorders: false, gap: 5, evidence: "01-islands-comfortable" },
+    { density: "compact", reduceBorders: false, gap: 4, evidence: "02-islands-compact" },
+    { density: "comfortable", reduceBorders: true, gap: 2, evidence: "04-islands-reduce-borders" },
   ] as const) {
     it(
-      `givenIslands_${density}_whenWindowOpens_thenStripeButtonsSitOneGapFromTheEdgeAndTheIslands`,
+      `givenIslands_${density}${reduceBorders ? "_reduceBorders" : ""}_whenWindowOpens_thenStripeButtonsSitOneGapFromTheEdgeAndTheIslands`,
       async () => {
-        const page = await launch({ theme: "dark", density, windowStyle: "islands" });
+        const page = await launch({ theme: "dark", density, windowStyle: "islands", reduceBorders });
         const database = await boxOf(toolWindow(page, "Database").locator(ISLAND));
         const services = await boxOf(toolWindow(page, "Services").locator(ISLAND));
         const editor = await boxOf(page.getByRole("tablist", { name: "Editor tabs" }).locator(ISLAND));

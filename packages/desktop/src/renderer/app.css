@@ -4,15 +4,18 @@
 @custom-variant reduced (&:where([data-reduce-borders] *));
 
 /* With Reduce borders an island's bars step off its canvas instead of drawing a line under them, half
-   way to the frame so the island still stands out from the frame (decision 183). */
+   way to the frame so the island still stands out from the frame, and every line left inside an
+   island draws in one softer tone (decision 183). Declared here so it resolves against the root's
+   `--tc-border` before an island takes it over. */
 :root {
   --tc-chrome: color-mix(in srgb, var(--tc-canvas) 50%, var(--tc-frame));
+  --tc-border-soft: color-mix(in srgb, var(--tc-border) 55%, var(--tc-canvas));
 }
 
 /* Unlayered and more specific than CodeMirror's injected theme, which draws the gutter on `panel`. */
 :root[data-reduce-borders] .cm-editor .cm-gutters {
   background-color: var(--tc-canvas);
-  border-right-color: color-mix(in srgb, var(--tc-border) 45%, var(--tc-canvas));
+  border-right-color: var(--tc-border-soft);
 }
 
 /* Values come from `appearance/apply.ts`; this file only names them for Tailwind (decision 012). */

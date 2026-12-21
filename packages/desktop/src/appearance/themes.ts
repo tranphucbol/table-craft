@@ -430,7 +430,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   density: COMFORTABLE_DENSITY,
   motion: MOTION.full,
   windowStyle: "islands",
-  reduceBorders: false,
+  reduceBorders: true,
   frame: frameColors(BUILT_IN_THEMES.dark),
   material: materialTokens("solid", BUILT_IN_THEMES.dark.colorScheme),
   elevation: ELEVATION[BUILT_IN_THEMES.dark.colorScheme],

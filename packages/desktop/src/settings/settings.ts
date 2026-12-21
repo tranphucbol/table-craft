@@ -369,7 +369,7 @@ export const DEFAULT_SETTINGS: Settings = {
     },
     motion: "system",
     windowStyle: "islands",
-    reduceBorders: false,
+    reduceBorders: true,
     windowMaterial: "strong",
     systemTitleBar: false,
     brandIcons: true,

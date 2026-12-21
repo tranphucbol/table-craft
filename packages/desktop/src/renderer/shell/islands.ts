@@ -24,8 +24,9 @@ export const CORNER_ISLAND_INSET = "pl-1 pr-[calc(var(--tc-pane-inset)-var(--spa
 
 /**
  * An island shares the editor's surface: what draws on `panel` inside it draws on `canvas` (decision 141),
- * or on the `chrome` step when Reduce borders takes the lines under its bars away (decision 183).
+ * or on the `chrome` step when Reduce borders takes the lines under its bars away, which also
+ * softens every line left inside it to `border-soft` (decision 183).
  * It clips its content to its corners, so focus outlines inside it draw inward or the edge would cut them.
  */
 export const ISLAND_SURFACE =
-  "h-full min-h-0 overflow-hidden rounded-island border border-island-edge bg-canvas [--tc-panel:var(--tc-canvas)] reduced:[--tc-panel:var(--tc-chrome)] reduced:border-(--tc-island-edge-reduced) reduced:bg-clip-padding [&_:focus-visible]:-outline-offset-2";
+  "h-full min-h-0 overflow-hidden rounded-island border border-island-edge bg-canvas [--tc-panel:var(--tc-canvas)] reduced:[--tc-panel:var(--tc-chrome)] reduced:[--tc-border:var(--tc-border-soft)] reduced:border-(--tc-island-edge-reduced) reduced:bg-clip-padding [&_:focus-visible]:-outline-offset-2";

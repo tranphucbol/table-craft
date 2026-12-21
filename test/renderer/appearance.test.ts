@@ -131,8 +131,12 @@ function withReduceBorders(reduceBorders: boolean): Settings {
 }
 
 describe("reduce borders", () => {
-  it("givenDefaults_whenAppearanceBuilt_thenBordersAreFull", () => {
-    expect(appearanceOf(DEFAULT_SETTINGS, BUILT_IN_THEMES.dark, NO_PREFERENCE).reduceBorders).toBe(false);
+  it("givenDefaults_whenAppearanceBuilt_thenBordersAreReduced", () => {
+    expect(appearanceOf(DEFAULT_SETTINGS, BUILT_IN_THEMES.dark, NO_PREFERENCE).reduceBorders).toBe(true);
+  });
+
+  it("givenReduceBordersOff_whenAppearanceBuilt_thenBordersAreFull", () => {
+    expect(appearanceOf(withReduceBorders(false), BUILT_IN_THEMES.dark, NO_PREFERENCE).reduceBorders).toBe(false);
   });
 
   it("givenReduceBorders_whenThemeIsDarkOrLight_thenBordersAreReduced", () => {
@@ -203,8 +207,12 @@ describe("window material", () => {
   });
 });
 
-function withWindowStyle(windowStyle: WindowStyle, density: DensityId = "comfortable"): Settings {
-  return { ...DEFAULT_SETTINGS, appearance: { ...DEFAULT_SETTINGS.appearance, windowStyle, density } };
+function withWindowStyle(
+  windowStyle: WindowStyle,
+  density: DensityId = "comfortable",
+  reduceBorders = false,
+): Settings {
+  return { ...DEFAULT_SETTINGS, appearance: { ...DEFAULT_SETTINGS.appearance, windowStyle, density, reduceBorders } };
 }
 
 describe("island variables", () => {
@@ -250,6 +258,16 @@ describe("island variables", () => {
       expect(appearanceVariables(appearance)["--tc-stripe-width"]).toBe(
         `${String(appearance.density.tabHeightPx + appearance.density.islandGapPx)}px`,
       );
+    }
+  });
+
+  it("givenIslandsWithReduceBorders_whenVariablesBuilt_thenGapIsTwoPixels", () => {
+    for (const density of DENSITY_IDS) {
+      const appearance = appearanceOf(withWindowStyle("islands", density, true), BUILT_IN_THEMES.dark, NO_PREFERENCE);
+      const variables = appearanceVariables(appearance);
+
+      expect(variables["--tc-island-gap"]).toBe("2px");
+      expect(variables["--tc-stripe-width"]).toBe(`${String(appearance.density.tabHeightPx + 2)}px`);
     }
   });
 

@@ -1,5 +1,5 @@
 /**
- * Reduce borders (decision 183): off by default, on it drops the result tab strip and toolbar
+ * Reduce borders (decision 183): on by default, it drops the result tab strip and toolbar
  * lines while the editor strip and the grid keep theirs, and High contrast keeps every border. SQLite on a seeded file, so it needs only a
  * display and a fresh build:
  *
@@ -129,21 +129,21 @@ describe.runIf(SMOKE_ENABLED)("reduce borders live test", () => {
   }
 
   it(
-    "givenDefaultSettings_whenWindowOpens_thenEveryBorderStays",
+    "givenReduceBordersOff_whenWindowOpens_thenEveryBorderStays",
     async () => {
-      const page = await launch({ theme: "dark" });
+      const page = await launch({ theme: "dark", reduceBorders: false });
 
       expect(await reduced(page)).toBe(false);
       expect((await bordersOf(editorStrip(page))).bottom).not.toBe(TRANSPARENT);
-      await captureWindow(page, "01-default-full-borders");
+      await captureWindow(page, "01-off-full-borders");
     },
     SCENARIO_TIMEOUT_MS,
   );
 
   it(
-    "givenReduceBorders_whenWindowOpens_thenResultStripLineGoesAndGridLinesStay",
+    "givenDefaultSettings_whenWindowOpens_thenResultStripLineGoesAndGridLinesStay",
     async () => {
-      const page = await launch({ theme: "dark", reduceBorders: true });
+      const page = await launch({ theme: "dark" });
       const cellLine = (await bordersOf(firstCell(page))).right;
       const resultTabs = page.getByRole("tablist", { name: "Results" }).getByRole("tab");
 
@@ -185,9 +185,9 @@ describe.runIf(SMOKE_ENABLED)("reduce borders live test", () => {
   );
 
   it(
-    "givenDefaultLook_whenReduceBordersTurnedOnInSettings_thenLinesGoAtOnce",
+    "givenFullBorders_whenReduceBordersTurnedOnInSettings_thenLinesGoAtOnce",
     async () => {
-      const page = await launch({ theme: "dark" }, LONG_QUERY);
+      const page = await launch({ theme: "dark", reduceBorders: false }, LONG_QUERY);
       await page.keyboard.press("Escape");
       await expect.poll(() => page.locator(".cm-tooltip-autocomplete").count()).toBe(0);
       const clip = await recordClip(running!.app, page, "turn-on-reduce-borders");

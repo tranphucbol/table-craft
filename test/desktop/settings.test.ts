@@ -32,7 +32,7 @@ const CHOSEN: Settings = {
     },
     motion: "reduced",
     windowStyle: "classic",
-    reduceBorders: true,
+    reduceBorders: false,
     windowMaterial: "subtle",
     systemTitleBar: true,
     brandIcons: false,

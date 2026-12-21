@@ -32,6 +32,8 @@ import {
 } from "./harness.js";
 
 const captureWindow = evidenceFor("132");
+/** Plan 132 checks the islands' lines and gaps, which Reduce borders, on by default, changes (decision 183). */
+const FULL_BORDERS = { reduceBorders: false };
 
 /** `frameColors` of the built-in Dark and Light themes. */
 /** The frame at the default Strong material's 62 % (decision 184); the main toolbar paints nothing over it. */
@@ -151,7 +153,7 @@ describe.runIf(SMOKE_ENABLED)("islands live test", () => {
 
   async function launch(appearance?: object): Promise<RunningApp> {
     const userDataDir = newProfile();
-    if (appearance !== undefined) seedSettings(userDataDir, { version: 1, appearance });
+    seedSettings(userDataDir, { version: 1, appearance: { ...FULL_BORDERS, ...appearance } });
     running = await launchApp(undefined, { userDataDir });
     await setWindowSize(running.app, EVIDENCE_WINDOW);
     await waitUntilReady(running.page);
@@ -283,7 +285,7 @@ describe.runIf(SMOKE_ENABLED)("islands live test", () => {
     "givenColouredDatasource_whenConsoleOpens_thenTintFrameStaysSquareAboveResults",
     async () => {
       const userDataDir = newProfile();
-      seedSettings(userDataDir, { version: 1, appearance: { theme: "dark" } });
+      seedSettings(userDataDir, { version: 1, appearance: { ...FULL_BORDERS, theme: "dark" } });
       seedDatasources(userDataDir, [
         { id: "tinted", name: TINTED, pluginId: "sqlite", color: "red", config: { path: ":memory:" } },
       ]);

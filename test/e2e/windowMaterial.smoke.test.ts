@@ -152,9 +152,9 @@ describe.runIf(SMOKE_ENABLED)("window material live test", () => {
       const reduceBorders = dialog.getByRole("checkbox", { name: "Reduce borders" });
       await reduceBorders.scrollIntoViewIfNeeded();
       expect(await material.getByRole("radio", { name: "Strong" }).isChecked()).toBe(true);
-      expect(await reduceBorders.isChecked()).toBe(false);
+      expect(await reduceBorders.isChecked()).toBe(true);
 
-      await reduceBorders.check();
+      await reduceBorders.uncheck();
       await expect
         .poll(() =>
           page
@@ -163,7 +163,7 @@ describe.runIf(SMOKE_ENABLED)("window material live test", () => {
               element.hasAttribute("data-reduce-borders"),
             ),
         )
-        .toBe(true);
+        .toBe(false);
       await captureWindow(page, "08-settings-window-section");
     },
     SCENARIO_TIMEOUT_MS,

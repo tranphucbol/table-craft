@@ -36,13 +36,13 @@ Menus, popovers and dialogs fade in briefly and close at once. To turn that down
 
 ### Reduce borders
 
-Turn on **Reduce borders** to drop most lines inside the window: tab strips keep only short dividers
+**Reduce borders**, on by default, drops most lines inside the window: tab strips keep only short dividers
 between tabs and, with the console toolbar, sit on a slightly lighter band than the editor and the
 grid, the islands sit closer together, the active tab
 shows as a rounded, outlined highlight, and tree selections are rounded. The line under the editor
 tabs, the editor's line-number gutter and every line of the result grid stay. A split between the editor and
-its results becomes a thin band with a grip in the middle. The coloured frame of a data source and focus rings stay. It
-is off by default, and the High contrast theme keeps every border.
+its results becomes a thin band with a grip in the middle. The coloured frame of a data source and focus rings stay. Turn it
+off for a line between every bar and pane. The High contrast theme keeps every border.
 
 ### Choose a window material
 
@@ -114,7 +114,7 @@ back to its default without affecting the others.
 | `appearance.density`                   | `comfortable`, `compact`                                                                                                       | `comfortable`                                  |
 | `appearance.motion`                    | `system`, `full`, `reduced`, `off`                                                                                             | `system`                                       |
 | `appearance.windowStyle`               | `islands`, `classic`                                                                                                           | `islands`                                      |
-| `appearance.reduceBorders`             | `true`, `false`; fewer lines in tab strips, toolbars and the grid, except with High contrast                                   | `false`                                        |
+| `appearance.reduceBorders`             | `true`, `false`; fewer lines in tab strips, toolbars and the grid, except with High contrast                                   | `true`                                         |
 | `appearance.windowMaterial`            | `solid`, `subtle`, `strong`; how much of the desktop shows through the frame, menus and Find Action, with Islands              | `strong`                                       |
 | `appearance.systemTitleBar`            | `true`, `false`; read when the window opens                                                                                    | `false`                                        |
 | `appearance.brandIcons`                | `true`, `false`; database logos on data sources                                                                                | `true`                                         |

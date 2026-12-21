@@ -1,10 +1,10 @@
-# 183: Reduce borders is an opt-in appearance setting
+# 183: Reduce borders is an appearance setting, on by default
 
 Status: Accepted
 
 ## Decision
 
-`appearance.reduceBorders`, off by default, drops most lines inside an island. When it is on and the
+`appearance.reduceBorders`, on by default, drops most lines inside an island. When it is on and the
 theme is not High contrast (`contrast: "aaa"`), the renderer sets `data-reduce-borders` on the root
 element and components opt in through the Tailwind variant `reduced:` declared in `app.css`. Under
 it:
@@ -12,7 +12,9 @@ it:
 - inside an island, `panel` maps to `chrome`, half way between `canvas` and the frame (`app.css`),
   instead of to `canvas`: tab strips, toolbars and the grid's row-number gutter step off the editor
   and the grid body, which stay `canvas`. The editor's line-number gutter moves to `canvas` and
-  keeps its line, faded to `border` mixed 45 % into `canvas`;
+  keeps its line. Every line left inside an island draws in `border-soft`, `border` mixed 55 % into
+  `canvas` (`app.css`), so the grid, the tab strips, the toolbar dividers and the gutter share one
+  tone instead of full-strength rules beside faded ones;
 - tab strips (editor and results) trade their full-height dividers for short centred ones, hidden
   beside the selected and hovered tab, and lose their edge-to-edge underline, and the result
   strip its bottom line; the editor strip keeps its line above the console toolbar. Every
@@ -39,8 +41,10 @@ untouched.
 Every boundary in the window drew a line on top of a tone step: islands, tab strips, toolbars,
 splits and grid cells, so the screen read as a mesh of rules. JetBrains Islands, VS Code, Zed and
 Linear separate surfaces by one mechanism per boundary, a tone step or spacing, and keep lines for
-dense data. A line-free look changes what people have learned to scan, though, and DataGrip users
-expect the grid lines, so it is a choice rather than a new default.
+dense data. The reduced look is the default, since it is the look the window is designed around;
+the grid keeps its lines because DataGrip users scan by them, and anyone who prefers the full
+mesh turns the setting off. A saved `settings.json` that already holds `false` keeps the full
+look.
 
 A variant on a root attribute keeps each override next to the class it overrides, adds no props to
 the components, and leaves the default classes exactly as they were. The first cut only took lines away, and with the island's bars on `canvas` the editor, its
@@ -56,6 +60,6 @@ lines are the separation, not a decoration on top of it.
 - A new line inside an island should say whether it survives `reduced:`; most toolbar and strip
   lines should add `reduced:border-*-transparent`.
 - The Settings dialog disables the checkbox under High contrast rather than hiding it.
-- Smoke tests that read border widths run with the default, so they keep passing;
-  `test/e2e/reduceBorders.smoke.test.ts` covers the reduced look on Dark and Light and its absence
-  under High contrast.
+- Smoke tests that read a line the reduced look drops seed `reduceBorders: false`;
+  `test/e2e/reduceBorders.smoke.test.ts` covers the reduced look by default on Dark and Light, the
+  full look when turned off, and its absence under High contrast.
