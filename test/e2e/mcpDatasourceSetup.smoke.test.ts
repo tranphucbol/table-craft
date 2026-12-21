@@ -4,6 +4,10 @@
  * An HTTP client in this process plays the agent against the built app:
  *
  *   TABLE_CRAFT_EVIDENCE_DIR=docs/evidence/171 bun run test:smoke:db:headless:postgres test/e2e/mcpDatasourceSetup.smoke.test.ts
+ *
+ * Plan 183's note to the agent when the user discards a proposal:
+ *
+ *   TABLE_CRAFT_EVIDENCE_DIR=docs/evidence/183 bun run test:smoke:headless test/e2e/mcpDatasourceSetup.smoke.test.ts -t givenProposal_whenUserDiscards
  */
 import type { Page } from "playwright-core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -34,6 +38,8 @@ import {
 } from "./harness.js";
 
 const captureWindow = evidenceFor("171");
+const captureNote = evidenceFor("183");
+const DISCARD_NOTE = "Use the existing reporting connection";
 const writeEvidence = evidenceTextFor("171");
 
 const TOKEN_PATTERN = /Bearer (tc_[\w-]+)/;
@@ -172,10 +178,15 @@ describe.runIf(SMOKE_ENABLED)("agents propose data sources live test", () => {
       const dialog = dataSourcesDialog(page);
       const banner = dialog.getByTestId("proposal-banner");
       await banner.waitFor({ timeout: LAUNCH_TIMEOUT_MS });
+      await banner.getByTestId("mcp-approval-note").fill(DISCARD_NOTE);
+      await expect.poll(() => banner.getByTestId("proposal-countdown").textContent()).toBe("Waiting for you");
+      expect(await banner.getByTestId("proposal-discard").textContent()).toBe("Discard and send note");
+      await captureNote(page, "03-proposal-banner-note");
       await banner.getByTestId("proposal-discard").click();
       const discarded = await forged;
       expect(discarded.isError).toBe(true);
       expect(discarded.text).toContain("The user discarded the proposed data source.");
+      expect(discarded.text).toContain(`The user said: "${DISCARD_NOTE}"`);
       await banner.waitFor({ state: "detached" });
       await expect.poll(() => chip(page).getAttribute("data-tone")).not.toBe("waiting");
       await captureWindow(page, "06-discarded");

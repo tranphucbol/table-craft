@@ -329,6 +329,18 @@ describe("MCP tools", () => {
     expect(harness.history).toMatchObject([{ outcome: "cancelled", message: APPROVAL_REFUSALS.denied }]);
   });
 
+  it("givenUserDeniesWithNote_whenWriting_thenAgentReadsTheNoteAndActivityKeepsIt", async () => {
+    const harness = agentHarness([SHOP]);
+
+    const running = harness.tools.call("run_query", { datasource: "shop", sql: RENAME_CUSTOMER }, agentCaller());
+    harness.approvals.answer(await waitingApproval(harness.approvals), "deny", "Use the replica, not prod");
+    const answer = await running;
+
+    expect(answer).toMatchObject({ outcome: "denied", note: "Use the replica, not prod" });
+    expect(textOf(answer.result)).toBe(`${APPROVAL_REFUSALS.denied}\nThe user said: "Use the replica, not prod"`);
+    expect(customerName(harness.path)).toBe("Ada Lovelace");
+  });
+
   it("givenDdl_whenAsked_thenTheKindCannotBeAllowedForTheSession", async () => {
     const harness = agentHarness([SHOP]);
 

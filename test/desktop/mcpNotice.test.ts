@@ -21,6 +21,7 @@ const WRITE: McpApprovalView = {
   destructive: "no WHERE",
   reason: "zero the totals for the audit",
   deadline: NOW + 58_000,
+  held: false,
   allowable: false,
 };
 const CURSOR: McpPendingClient = { name: "Cursor", version: "1.0", since: NOW, deadline: NOW + 60_000 };

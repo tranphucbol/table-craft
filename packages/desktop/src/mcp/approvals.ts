@@ -20,6 +20,25 @@ export const APPROVAL_REFUSALS: Readonly<Record<Exclude<ApprovalOutcome, "allowe
   paused: "Agents are paused in TableCraft.",
 };
 
+/** How a request ended, with what the user wrote to the agent when they denied it or took it over. */
+export interface ApprovalSettlement {
+  readonly outcome: ApprovalOutcome;
+  readonly note: string | null;
+}
+
+/** Answers that may carry a note: the ones where nothing ran, so the agent needs to hear why. */
+const NOTED_ANSWERS: readonly ApprovalAnswer[] = ["deny", "handOff"];
+
+/** The refusal an agent reads, followed by the user's note when they wrote one. */
+export function refusalText(refusal: string, note: string | null): string {
+  return note === null ? refusal : `${refusal}\nThe user said: "${note}"`;
+}
+
+function noteOf(answer: ApprovalAnswer, note: string | undefined): string | null {
+  const trimmed = note?.trim() ?? "";
+  return trimmed === "" || !NOTED_ANSWERS.includes(answer) ? null : trimmed;
+}
+
 export interface ApprovalRequest {
   /** The MCP session asking; an "allow this kind" answer lasts as long as it does. */
   readonly sessionId: string;
@@ -47,9 +66,17 @@ type Granted = Pick<ApprovalRequest, "sessionId" | "datasourceId" | "kind" | "su
 
 export interface Approvals {
   /** Resolves once the user answers, the wait runs out, or nobody can answer. */
-  request(request: ApprovalRequest): Promise<ApprovalOutcome>;
-  /** False when the id is not waiting any more, or the answer is not one its subject takes. */
-  answer(id: string, answer: ApprovalAnswer): boolean;
+  request(request: ApprovalRequest): Promise<ApprovalSettlement>;
+  /**
+   * False when the id is not waiting any more, or the answer is not one its subject takes. `note`
+   * reaches the agent only with `deny` or `handOff`.
+   */
+  answer(id: string, answer: ApprovalAnswer, note?: string): boolean;
+  /**
+   * Stops the request's wait while the user writes a note, or resumes it with the time that was left;
+   * false when it is not waiting.
+   */
+  hold(id: string, held: boolean): boolean;
   /** Allows the `datasource` approval for the proposal, once main saved it; false when none waits. */
   settleProposal(proposalId: string): boolean;
   pending(): readonly McpApprovalView[];
@@ -74,6 +101,7 @@ export interface ApprovalsOptions {
     outcome: ApprovalOutcome,
     waitedMs: number,
     id: string | null,
+    note: string | null,
   ) => void;
 }
 
@@ -81,8 +109,10 @@ interface Waiting {
   readonly view: McpApprovalView;
   readonly request: ApprovalRequest;
   readonly askedAt: number;
+  /** Null unless held: what was left of the wait when the user started writing. */
+  readonly remaining: number | null;
   readonly timer: unknown;
-  readonly settle: (outcome: ApprovalOutcome) => void;
+  readonly settle: (settlement: ApprovalSettlement) => void;
 }
 
 function grantKey(request: Granted): string {
@@ -101,19 +131,19 @@ export function createApprovals(options: ApprovalsOptions): Approvals {
   let paused = false;
   let next = 0;
 
-  function settle(id: string, outcome: ApprovalOutcome): void {
+  function settle(id: string, outcome: ApprovalOutcome, note: string | null = null): void {
     const entry = waiting.get(id);
     if (entry === undefined) return;
     waiting.delete(id);
-    clearTimer(entry.timer);
-    options.onSettled?.(entry.request, outcome, Math.max(0, now() - entry.askedAt), id);
-    entry.settle(outcome);
+    if (entry.timer !== null) clearTimer(entry.timer);
+    options.onSettled?.(entry.request, outcome, Math.max(0, now() - entry.askedAt), id, note);
+    entry.settle({ outcome, note });
     options.onChange();
   }
 
-  function refuse(request: ApprovalRequest, outcome: ApprovalOutcome): Promise<ApprovalOutcome> {
-    options.onSettled?.(request, outcome, 0, null);
-    return Promise.resolve(outcome);
+  function refuse(request: ApprovalRequest, outcome: ApprovalOutcome): Promise<ApprovalSettlement> {
+    options.onSettled?.(request, outcome, 0, null, null);
+    return Promise.resolve({ outcome, note: null });
   }
 
   function settleAll(outcome: ApprovalOutcome): void {
@@ -126,7 +156,7 @@ export function createApprovals(options: ApprovalsOptions): Approvals {
       if (!windows) return refuse(request, "noWindow");
       next += 1;
       const id = `approval-${String(next)}`;
-      return new Promise<ApprovalOutcome>((resolve) => {
+      return new Promise<ApprovalSettlement>((resolve) => {
         const askedAt = now();
         const wait = request.timeoutMs ?? timeoutMs;
         const view: McpApprovalView = {
@@ -142,23 +172,40 @@ export function createApprovals(options: ApprovalsOptions): Approvals {
           destructive: request.destructive,
           reason: request.reason,
           deadline: askedAt + wait,
+          held: false,
           allowable: request.allowable,
           ...(request.proposal === undefined ? {} : { proposal: request.proposal }),
         };
         const timer = setTimer(() => settle(id, "timedOut"), wait);
-        waiting.set(id, { view, request, askedAt, timer, settle: resolve });
+        waiting.set(id, { view, request, askedAt, remaining: null, timer, settle: resolve });
         options.onAsked?.(id, request);
         options.onChange();
       });
     },
-    answer(id, answer) {
+    answer(id, answer, note) {
       const entry = waiting.get(id);
       if (entry === undefined) return false;
       if (entry.request.subject === "datasource" && !PROPOSAL_ANSWERS.includes(answer)) return false;
       if (answer === "allowKind" && entry.request.allowable) {
         granted.add(grantKey(entry.request));
       }
-      settle(id, answer === "deny" ? "denied" : answer === "handOff" ? "handedOff" : "allowed");
+      settle(id, answer === "deny" ? "denied" : answer === "handOff" ? "handedOff" : "allowed", noteOf(answer, note));
+      return true;
+    },
+    hold(id, held) {
+      const entry = waiting.get(id);
+      if (entry === undefined) return false;
+      if (entry.view.held === held) return true;
+      if (entry.timer !== null) clearTimer(entry.timer);
+      const remaining = Math.max(0, entry.view.deadline - now());
+      if (held) {
+        waiting.set(id, { ...entry, timer: null, remaining, view: { ...entry.view, held } });
+      } else {
+        const resumed = entry.remaining ?? remaining;
+        const timer = setTimer(() => settle(id, "timedOut"), resumed);
+        waiting.set(id, { ...entry, timer, remaining: null, view: { ...entry.view, held, deadline: now() + resumed } });
+      }
+      options.onChange();
       return true;
     },
     settleProposal(proposalId) {

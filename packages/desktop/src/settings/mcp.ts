@@ -109,6 +109,8 @@ export interface McpActivityView extends McpCallView {
   readonly rowCount: number | null;
   /** Why it failed, was refused or denied. */
   readonly message: string | null;
+  /** What the user told the agent when they denied the call or took it over. */
+  readonly note?: string;
 }
 
 /** An agent statement in flight, which the Services tree can cancel. */
@@ -198,8 +200,10 @@ export interface McpApprovalView {
   readonly destructive: string | null;
   /** What the agent said it is for; null when it said nothing. */
   readonly reason: string | null;
-  /** Epoch milliseconds; unanswered by then, it is denied. */
+  /** Epoch milliseconds; unanswered by then, it is denied. Meaningless while `held`. */
   readonly deadline: number;
+  /** The user is writing a note, so the wait is stopped until they send it or clear it. */
+  readonly held: boolean;
   /** Whether "allow this kind for the rest of the session" is offered: never for DDL or a destructive statement. */
   readonly allowable: boolean;
   /** For a `datasource` subject, what the agent proposed. */
@@ -210,9 +214,20 @@ export interface McpApprovalView {
 export const APPROVAL_ANSWERS = ["allowOnce", "allowKind", "deny", "handOff"] as const;
 export type ApprovalAnswer = (typeof APPROVAL_ANSWERS)[number];
 
+/** The longest note the user may send an agent with a denial; the agent reads it in its context. */
+export const APPROVAL_NOTE_MAX = 2_000;
+
 /** What a window may tell the MCP host. */
 export type McpUserControl =
-  | { readonly action: "answer"; readonly approvalId: string; readonly answer: ApprovalAnswer }
+  | {
+      readonly action: "answer";
+      readonly approvalId: string;
+      readonly answer: ApprovalAnswer;
+      /** What the user tells the agent; only `deny` and `handOff` carry it, since nothing ran. */
+      readonly note?: string;
+    }
+  /** `held`: the user is writing a note, so the request's wait stops; false resumes it. */
+  | { readonly action: "hold"; readonly approvalId: string; readonly held: boolean }
   | { readonly action: "pause"; readonly paused: boolean }
   | { readonly action: "disconnect"; readonly clientId: string }
   | { readonly action: "cancel"; readonly runId: string }

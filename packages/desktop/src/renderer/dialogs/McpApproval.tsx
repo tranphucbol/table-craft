@@ -10,9 +10,14 @@ import {
   FieldRow,
   OVERLAY_CLASS,
 } from "@table-craft/desktop/renderer/dialogs/parts.js";
+import {
+  ApprovalNote,
+  ApprovalWait,
+  denyLabel,
+  useApprovalNote,
+} from "@table-craft/desktop/renderer/dialogs/McpApprovalNote.js";
 import { McpApprovalPlan } from "@table-craft/desktop/renderer/dialogs/McpApprovalPlan.js";
 import { ProposalRequest } from "@table-craft/desktop/renderer/dialogs/McpProposal.js";
-import { countdown } from "@table-craft/desktop/renderer/model/mcp.js";
 import { useApprovalPlans } from "@table-craft/desktop/renderer/state/approvalPlans.js";
 import { highlighterOf } from "@table-craft/desktop/renderer/console/Editor.js";
 import { pluginOf, useDatasources } from "@table-craft/desktop/renderer/state/datasources.js";
@@ -22,7 +27,6 @@ import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
 import { FormatToggle } from "@table-craft/desktop/renderer/ui/FormatToggle.js";
 import { CAP_CENTRED } from "@table-craft/desktop/renderer/ui/KeyTypeBadge.js";
 import { SqlView } from "@table-craft/desktop/renderer/ui/SqlView.js";
-import { useClock } from "@table-craft/desktop/renderer/ui/useClock.js";
 import { useFormatted } from "@table-craft/desktop/renderer/ui/useFormatted.js";
 import type { ApprovalKind, McpApprovalView } from "@table-craft/desktop/settings/mcp.js";
 
@@ -78,7 +82,6 @@ function scopeOf(approval: McpApprovalView): string {
 }
 
 function Request({ approval, of }: { readonly approval: McpApprovalView; readonly of: number }) {
-  const now = useClock();
   const allowKindId = useId();
   const [allowKind, setAllowKind] = useState(false);
   const [view, setView] = useState<StatementView>("sql");
@@ -102,8 +105,10 @@ function Request({ approval, of }: { readonly approval: McpApprovalView; readonl
   const leading = keywordOf(approval);
   const keyword = leading ?? KIND_LABELS[approval.kind];
   const reads = approval.kind === "read";
+  const note = useApprovalNote(approval.id);
   const answer = (args: ApprovalAnswerArgs["answer"]) =>
     invoke(MCP_ACTION_IDS.answer, { approvalId: approval.id, answer: args } satisfies ApprovalAnswerArgs);
+  const deny = () => answer("deny");
   return (
     <div className="flex flex-col gap-gap p-gap">
       <Dialog.Title className="font-semibold">
@@ -218,10 +223,14 @@ function Request({ approval, of }: { readonly approval: McpApprovalView; readonl
           the rest of this agent session
         </label>
       ) : null}
+      <ApprovalNote approvalId={approval.id} placeholder="Use the replica, not prod" onDeny={() => void deny()} />
       <div className="flex items-center gap-gap">
-        <span data-testid="mcp-approval-countdown" className="flex-1 text-ink-muted">
-          Denied automatically in {countdown(approval.deadline, now)}
-        </span>
+        <ApprovalWait
+          approval={approval}
+          prefix="Denied automatically in"
+          testId="mcp-approval-countdown"
+          className="flex-1"
+        />
         <Button
           data-testid="mcp-hand-off"
           title="Open the statement in a console for you to run or change; the agent is told you took it over"
@@ -230,8 +239,8 @@ function Request({ approval, of }: { readonly approval: McpApprovalView; readonl
           Open in Console
         </Button>
         {/* Deny holds focus so Enter never approves a change. */}
-        <Button autoFocus data-testid="mcp-deny" onClick={() => answer("deny")}>
-          Deny
+        <Button autoFocus data-testid="mcp-deny" onClick={() => void deny()}>
+          {denyLabel("Deny", note)}
         </Button>
         <Button
           variant="primary"

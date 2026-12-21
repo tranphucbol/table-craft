@@ -1,4 +1,4 @@
-import type { ApprovalOutcome } from "@table-craft/desktop/mcp/approvals.js";
+import { refusalText, type ApprovalOutcome, type ApprovalSettlement } from "@table-craft/desktop/mcp/approvals.js";
 import type {
   AgentPluginField,
   AgentPluginInfo,
@@ -109,9 +109,9 @@ export function createDatasourceTools(context: ToolContext): DatasourceTools {
     action: AgentProposal["action"],
   ): Promise<ToolResult> {
     const asked = context.now();
-    let outcome: ApprovalOutcome;
+    let settlement: ApprovalSettlement;
     try {
-      outcome = await context.approvals.request({
+      settlement = await context.approvals.request({
         sessionId: caller.sessionId,
         clientName: caller.clientName,
         datasourceId: view.targetId ?? view.id,
@@ -129,9 +129,14 @@ export function createDatasourceTools(context: ToolContext): DatasourceTools {
     } finally {
       caller.waits.add(context.now() - asked);
     }
+    const { outcome, note } = settlement;
     const saved = context.proposals.takeSaved(view.id);
     if (outcome !== "allowed" || saved === undefined) {
-      throw new ToolFailure(PROPOSAL_REFUSALS[outcome === "allowed" ? "denied" : outcome], "denied");
+      throw new ToolFailure(
+        refusalText(PROPOSAL_REFUSALS[outcome === "allowed" ? "denied" : outcome], note),
+        "denied",
+        note,
+      );
     }
     return textResult(savedText(saved, action), { ...saved });
   }

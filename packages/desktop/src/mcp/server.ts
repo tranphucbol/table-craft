@@ -171,6 +171,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       target: answer.target,
       rowCount: answer.rowCount,
       message: answer.message,
+      ...(answer.note === undefined ? {} : { note: answer.note }),
     });
     return answer.result;
   }

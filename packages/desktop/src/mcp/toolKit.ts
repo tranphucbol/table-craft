@@ -6,7 +6,12 @@ import type {
   ProposalSaved,
 } from "@table-craft/desktop/mcp/messages.js";
 import type { AgentEngine, AgentEngines, SessionMode } from "@table-craft/desktop/mcp/engines.js";
-import { APPROVAL_REFUSALS, type ApprovalRequest, type Approvals } from "@table-craft/desktop/mcp/approvals.js";
+import {
+  APPROVAL_REFUSALS,
+  refusalText,
+  type ApprovalRequest,
+  type Approvals,
+} from "@table-craft/desktop/mcp/approvals.js";
 import type { Runs } from "@table-craft/desktop/mcp/activity.js";
 import { NOT_EXPOSED_REASON } from "@table-craft/desktop/mcp/access.js";
 import type { Capability, StatementLimit } from "@table-craft/desktop/engine/protocol.js";
@@ -92,13 +97,19 @@ export interface ToolAnswer {
   readonly target: string | null;
   readonly rowCount: number | null;
   readonly message: string | null;
+  /** What the user told the agent when they denied the call or took it over. */
+  readonly note?: string;
 }
 
-/** Ends a tool call with an error the agent reads; `outcome` is what the chip shows for it. */
+/**
+ * Ends a tool call with an error the agent reads; `outcome` is what the chip shows for it, `note`
+ * what the user wrote with a denial, which `message` already quotes.
+ */
 export class ToolFailure extends Error {
   constructor(
     message: string,
     readonly outcome: Exclude<McpCallOutcome, "ok"> = "error",
+    readonly note: string | null = null,
   ) {
     super(message);
     this.name = "ToolFailure";
@@ -169,14 +180,19 @@ export async function waitForApproval(
   };
   if (context.approvals.allowedAlready(request)) return;
   const asked = context.now();
-  let outcome;
+  let settlement;
   try {
-    outcome = await context.approvals.request(request);
+    settlement = await context.approvals.request(request);
   } finally {
     caller.waits.add(context.now() - asked);
   }
+  const { outcome, note } = settlement;
   if (outcome !== "allowed")
-    throw new ToolFailure(APPROVAL_REFUSALS[outcome], outcome === "handedOff" ? "handedOff" : "denied");
+    throw new ToolFailure(
+      refusalText(APPROVAL_REFUSALS[outcome], note),
+      outcome === "handedOff" ? "handedOff" : "denied",
+      note,
+    );
 }
 
 /** How the Services tree stops a run in `mode`, or null when the plugin cannot cancel. */

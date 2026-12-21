@@ -60,6 +60,14 @@ write request can go to **Open in Console**, where you run it yourself.
 
 ![The same request from OpenCode in a terminal beside TableCraft](../media/agents-warp.gif)
 
+### Tell the agent why
+
+Type in **Note to the agent** before you answer, for example "Use the replica, not prod". The
+countdown stops while the note has text, and the request reads **Waiting for you**. Click **Deny
+and send note**, or press Enter in the note, and the agent reads the note with the refusal, so it
+can try again your way. **Open in Console** sends the note too. Shift+Enter starts a new line, and
+clearing the note starts the countdown again. Agent Activity shows the note on the denied call.
+
 ### Check the plan before you answer
 
 While a statement waits, click **Plan** in the request. It shows how the database would run the
@@ -86,7 +94,8 @@ for you to save it in the Data Sources dialog.
 
 The agent hears the saved name and its access, and which settings you changed before saving, but
 not their values. A new data source starts at **Ask before reads**. Click **Discard** in the draft's
-banner, or **Deny** in the request, to refuse it. If the agent stops waiting first, the draft stays
+banner, or **Deny** in the request, to refuse it; both have a note to the agent, as a statement
+does. If the agent stops waiting first, the draft stays
 yours to save or close, without the passwords it supplied.
 
 An agent cannot set access, colour, read-only or schemas, nor delete a data source. It cannot

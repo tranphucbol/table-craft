@@ -94,7 +94,7 @@ export function createMcpHost(options: McpHostOptions): McpHost {
   const approvals = createApprovals({
     onChange: () => publish(),
     onAsked: (id, request) => agentLog.asked(id, request),
-    onSettled: (request, outcome, waitedMs, id) => agentLog.answered(request, outcome, waitedMs, id),
+    onSettled: (request, outcome, waitedMs, id, note) => agentLog.answered(request, outcome, waitedMs, id, note),
     now,
     ...(options.approvalTimeoutMs === undefined ? {} : { timeoutMs: options.approvalTimeoutMs }),
   });
@@ -217,7 +217,10 @@ export function createMcpHost(options: McpHostOptions): McpHost {
   function control(message: McpControl): void {
     switch (message.action) {
       case "answer":
-        approvals.answer(message.approvalId, message.answer);
+        approvals.answer(message.approvalId, message.answer, message.note);
+        return;
+      case "hold":
+        approvals.hold(message.approvalId, message.held);
         return;
       case "pause":
         paused = message.paused;

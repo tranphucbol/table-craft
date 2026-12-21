@@ -153,9 +153,20 @@ describe("MCP data source tools", () => {
     const result = await outcome;
 
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain("The user discarded the proposed data source.");
+    expect(textOf(result)).toBe("The user discarded the proposed data source.");
     expect(() => h.main.resolve(draftOf(null, {}, { password: { action: "proposed" } }))).toThrow(
       "The agent stopped waiting",
+    );
+  });
+
+  it("givenDenyWithNote_whenUserDiscards_thenAgentReadsTheNote", async () => {
+    const h = harness();
+
+    const outcome = h.call("create_datasource", CREATE);
+    h.approvals.answer(await waitingApproval(h.approvals), "deny", "Use the existing reporting connection");
+
+    expect(textOf(await outcome)).toBe(
+      'The user discarded the proposed data source.\nThe user said: "Use the existing reporting connection"',
     );
   });
 

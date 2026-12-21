@@ -73,7 +73,11 @@ function ActivityRow({ entry, now }: { readonly entry: McpActivityView; readonly
       </td>
       <td className={cn(CELL, TONE_TEXT[CALL_OUTCOME_TONES[entry.outcome]])}>
         {CALL_OUTCOME_LABELS[entry.outcome]}
-        {entry.message === null || entry.outcome === "ok" ? null : (
+        {entry.note !== undefined ? (
+          <span data-testid="mcp-activity-note" className="block max-w-48 truncate text-ink" title={entry.note}>
+            “{entry.note}”
+          </span>
+        ) : entry.message === null || entry.outcome === "ok" ? null : (
           <span className="block max-w-48 truncate text-ink-muted" title={entry.message}>
             {entry.message}
           </span>

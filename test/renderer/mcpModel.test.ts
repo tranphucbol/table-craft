@@ -36,6 +36,7 @@ const APPROVAL: McpApprovalView = {
   destructive: "no WHERE",
   reason: null,
   deadline: 0,
+  held: false,
   allowable: false,
 };
 
