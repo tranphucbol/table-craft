@@ -573,7 +573,7 @@ desktop through three surfaces and no others: the frame, menus, and Find Action.
 | CSS variable            | Tailwind             | Solid      | Subtle dark / light       | Strong                    | Used by                                                                |
 | ----------------------- | -------------------- | ---------- | ------------------------- | ------------------------- | ---------------------------------------------------------------------- |
 | `--tc-window-fill`      | (on `body`)          | `canvas`   | transparent               | transparent               | Under everything; transparent so the native material shows             |
-| `--tc-frame-fill`       | `bg-frame-fill`      | `frame`    | `frame` at 98 % / 96 %    | `frame` at 62 %           | The shell behind the islands; `FRAME_SURFACE` points `--tc-panel` here |
+| `--tc-frame-fill`       | `bg-frame-fill`      | `frame`    | `frame` at 98 % / 96 %    | `frame` at 55 %           | The shell behind the islands; `FRAME_SURFACE` points `--tc-panel` here |
 | `--tc-frame-ink-muted`  | (in `FRAME_SURFACE`) | `inkMuted` | `inkMuted`                | `ink`                     | Muted text on the frame's bars, kept at AA over a bright desktop       |
 | `--tc-menu-fill`        | `bg-menu`            | `raised`   | `raised` at 99 % / 94 %   | `raised` at 80 %          | Menus, context menus, `Dropdown` lists, the data source picker         |
 | `--tc-menu-backdrop`    | `backdrop-menu`      | `none`     | blur 12 px, saturate 90 % | blur 12 px, saturate 90 % | The same                                                               |

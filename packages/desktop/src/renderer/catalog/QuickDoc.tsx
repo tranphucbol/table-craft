@@ -181,6 +181,7 @@ export function QuickDoc() {
       anchor={shown.anchor}
       label="Quick Documentation"
       testId="quick-doc"
+      surface="solid"
       onClose={() => useQuickDoc.getState().close()}
     >
       {doc === null ? (

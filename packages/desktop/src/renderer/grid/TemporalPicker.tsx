@@ -162,7 +162,14 @@ export function TemporalPicker({
   const month = monthOf(cursor);
   const time = value.time ?? MIDNIGHT;
   return (
-    <Popover anchor={anchor} label={`Pick ${name}`} testId="temporal-picker" onClose={onClose} onOutside={onOutside}>
+    <Popover
+      anchor={anchor}
+      label={`Pick ${name}`}
+      testId="temporal-picker"
+      surface="solid"
+      onClose={onClose}
+      onOutside={onOutside}
+    >
       <div
         ref={body}
         data-picker-kind={kind}

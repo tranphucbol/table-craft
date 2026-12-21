@@ -17,6 +17,7 @@ import {
   warningCount,
   warningsText,
 } from "@table-craft/desktop/renderer/model/serverMessages.js";
+import { TEXT_TAB_ROW_INSET } from "@table-craft/desktop/renderer/shell/islands.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
 import { TAB_FOCUS_RING } from "@table-craft/desktop/renderer/ui/focusRing.js";
 import { REDUCED_TAB, REDUCED_SELECTED_TAB } from "@table-craft/desktop/renderer/ui/reduced.js";
@@ -97,7 +98,7 @@ export function ResultTabs({ consoleId, session }: { readonly consoleId: string;
       <div
         role="tablist"
         aria-label="Results"
-        className="flex h-row shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden border-b border-line bg-panel reduced:border-b-transparent"
+        className={`flex h-row shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden border-b border-line bg-panel reduced:border-b-transparent ${TEXT_TAB_ROW_INSET}`}
       >
         <TabButton selected={active === null} title={OUTPUT_TITLE} onSelect={() => showResult(consoleId, OUTPUT_TAB)} />
         {session.results.map((result) => (

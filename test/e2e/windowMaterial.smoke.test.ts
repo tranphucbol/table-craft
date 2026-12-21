@@ -118,6 +118,20 @@ describe.runIf(SMOKE_ENABLED)("window material live test", () => {
   );
 
   it(
+    "givenDefaultMaterial_whenPopoverOpens_thenItBlursLikeAMenu",
+    async () => {
+      const page = await launch({ theme: "dark" });
+
+      await page.getByTestId("notification-bell").click();
+      const popover = page.getByTestId("notices-popover");
+      await popover.waitFor();
+      expect(await backdropOf(popover)).toContain(MENU_BLUR);
+      await captureWindow(page, "09-strong-popover");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
     "givenSolidMaterial_whenFindActionOpens_thenItDrawsOpaque",
     async () => {
       const page = await launch({ theme: "dark", windowMaterial: "solid" });

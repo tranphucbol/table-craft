@@ -50,8 +50,8 @@ off for a line between every bar and pane. The High contrast theme keeps every b
 Action:
 
 - **Strong**: the default. The frame around the islands, the toolbar, the stripes and the status bar
-  let the desktop show through, blurred by macOS or Windows 11. Menus and Find Action blur what is
-  behind them.
+  let the desktop show through, blurred by macOS or Windows 11. Menus, popovers such as the database
+  switcher, and Find Action blur what is behind them.
 - **Subtle**: a faint tint of the desktop on the frame, and lightly translucent menus.
 - **Solid**: no translucency anywhere.
 
