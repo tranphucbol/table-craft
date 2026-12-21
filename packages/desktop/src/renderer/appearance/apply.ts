@@ -17,6 +17,7 @@ const REDUCED_ISLAND_GAP_PX = 2;
 /** Below 100 % the backdrop's colour would tint the surface; a little desaturation keeps it the theme's. */
 const BACKDROP_SATURATE = "90%";
 const NO_BACKDROP = "none";
+const PERCENT = 100;
 
 function backdrop(blurPx: number): string {
   return blurPx > 0 ? `blur(${blurPx}px) saturate(${BACKDROP_SATURATE})` : NO_BACKDROP;
@@ -47,6 +48,7 @@ export function appearanceVariables(appearance: Appearance): Readonly<Record<str
     "--tc-frame-ink-muted": material.frameFullInk ? colors.ink : colors.inkMuted,
     "--tc-menu-fill": withAlpha(colors.raised, material.menuAlpha),
     "--tc-menu-backdrop": backdrop(material.menuBlurPx),
+    "--tc-menu-opacity": `${String(Math.round(material.menuAlpha * PERCENT))}%`,
     "--tc-palette-fill": withAlpha(colors.panel, material.paletteAlpha),
     "--tc-palette-backdrop": backdrop(material.paletteBlurPx),
     "--tc-panel": colors.panel,

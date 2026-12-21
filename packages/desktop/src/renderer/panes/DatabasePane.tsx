@@ -71,6 +71,8 @@ import {
   type SelectGesture,
 } from "@table-craft/desktop/renderer/model/treeSelection.js";
 import { DropLine, useTreeDrag } from "@table-craft/desktop/renderer/panes/useTreeDrag.js";
+import { useStickyHead } from "@table-craft/desktop/renderer/panes/useStickyHead.js";
+import { DatabaseToolbar } from "@table-craft/desktop/renderer/panes/DatabaseToolbar.js";
 import { connectionText } from "@table-craft/desktop/renderer/model/format.js";
 import { keyIdentity, undescribedKeys } from "@table-craft/desktop/renderer/model/keyTree.js";
 import type { OpenKeyArgs } from "@table-craft/desktop/renderer/palette/keysProvider.js";
@@ -105,14 +107,12 @@ import {
   type TreeSelection,
 } from "@table-craft/desktop/renderer/state/datasources.js";
 import { useLayout } from "@table-craft/desktop/renderer/state/layout.js";
-import { ICON_BUTTON_ROW_INSET } from "@table-craft/desktop/renderer/shell/islands.js";
-import { useIslands, useRowHeightPx } from "@table-craft/desktop/renderer/state/settings.js";
+import { useRowHeightPx } from "@table-craft/desktop/renderer/state/settings.js";
 import { LoadWarning, SettingsNotice } from "@table-craft/desktop/renderer/panes/DatabaseNotices.js";
 import { DatasourceGlyph, useBrandLogo, useDatasourceBrand } from "@table-craft/desktop/renderer/ui/brandIcons.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
 import { REDUCED_TREE_ROW } from "@table-craft/desktop/renderer/ui/reduced.js";
 import { isRunningOn, useConsoles } from "@table-craft/desktop/renderer/state/consoles.js";
-import { ICON_BUTTON } from "@table-craft/desktop/renderer/ui/iconButtonClasses.js";
 import {
   MENU_ITEM,
   MENU_SEPARATOR,
@@ -122,29 +122,12 @@ import {
 } from "@table-craft/desktop/renderer/ui/menu.js";
 import { MissingPlugin } from "@table-craft/desktop/renderer/ui/MissingPlugin.js";
 import { missingPlugin, needsNewerApp } from "@table-craft/desktop/renderer/model/pluginCatalog.js";
-import {
-  ACTION_ICONS,
-  CollapsedIcon,
-  DatabaseIcon,
-  ExpandedIcon,
-  FolderIcon,
-  ReadOnlyIcon,
-} from "@table-craft/desktop/renderer/ui/icons.js";
+import { CollapsedIcon, ExpandedIcon, FolderIcon, ReadOnlyIcon } from "@table-craft/desktop/renderer/ui/icons.js";
 import { TINT_SWATCH } from "@table-craft/desktop/renderer/ui/tint.js";
 import { AgentAccessBadge } from "@table-craft/desktop/renderer/ui/AgentAccessBadge.js";
-import { Tooltip } from "@table-craft/desktop/renderer/ui/Tooltip.js";
 
 const PLAIN_TEXT_TYPE = "text/plain";
 
-const TOOLBAR_ACTIONS = [
-  ACTION_IDS.newDatasource,
-  ACTION_IDS.datasourceProperties,
-  ACTION_IDS.synchronize,
-  ACTION_IDS.connect,
-  ACTION_IDS.disconnect,
-  ACTION_IDS.newConsole,
-  ACTION_IDS.collapseAll,
-] as const;
 const DATASOURCE_MENU = [
   ACTION_IDS.newConsole,
   HISTORY_ACTION_IDS.show,
@@ -252,27 +235,6 @@ const INDENT_PX = 16;
 const OVERSCAN_ROWS = 20;
 const NO_POSITIONS: readonly number[] = [];
 const LEFT_BUTTON = 0;
-
-function ToolbarButton({ actionId }: { readonly actionId: string }) {
-  const enabled = useActionEnabled(actionId);
-  const shortcut = useShortcut(actionId);
-  const action = registry.get(actionId);
-  if (action === undefined) return null;
-  const Icon = action.icon === undefined ? DatabaseIcon : ACTION_ICONS[action.icon];
-  return (
-    <Tooltip label={action.title} shortcut={shortcut} side="bottom">
-      <button
-        type="button"
-        aria-label={action.title}
-        disabled={!enabled}
-        className={cn(ICON_BUTTON, "disabled:hover:bg-transparent")}
-        onClick={() => invoke(actionId)}
-      >
-        <Icon aria-hidden className="size-icon" />
-      </button>
-    </Tooltip>
-  );
-}
 
 /** Items that only some plugins offer, left out rather than greyed where they do not apply. */
 const HIDDEN_WHEN_DISABLED: ReadonlySet<string> = new Set([
@@ -647,7 +609,6 @@ function isUnder(rows: readonly ExplorerRow[], ancestor: number, index: number):
  * (plan 005): one flat virtualized list of the expanded rows.
  */
 export function DatabasePane() {
-  const islands = useIslands();
   const datasources = useDatasources((state) => state.datasources);
   const plugins = useDatasources((state) => state.plugins);
   const folders = useDatasources((state) => state.folders);
@@ -670,6 +631,8 @@ export function DatabasePane() {
   const indices = useIndices((state) => state.indices);
   const elements = useRef(new Map<string, HTMLLIElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
   const tree = useMemo(() => buildTree(datasources, folders), [datasources, folders]);
   const arrangeTree = useMemo(() => arrangeTreeOf(datasources, folders), [datasources, folders]);
@@ -709,11 +672,15 @@ export function DatabasePane() {
   const positionsByIndex = useMemo(() => new Map(matches.map((found) => [found.index, found.positions])), [matches]);
   const selectedIndex = rows.findIndex((row) => isLead(selection, row));
   const rowHeightPx = useRowHeightPx();
+  const listShown = !(loaded && rows.length === 0);
+  const head = useStickyHead(scrollRef, barRef, listRef, listShown);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => rowHeightPx,
     overscan: OVERSCAN_ROWS,
+    scrollMargin: head.listOffsetPx,
+    scrollPaddingStart: head.barPx,
   });
   useEffect(() => virtualizer.measure(), [virtualizer, rowHeightPx]);
   const { drop, startDrag, endDrag, dropHandlers } = useTreeDrag({ rows, tree: arrangeTree, scrollRef, rowHeightPx });
@@ -974,96 +941,95 @@ export function DatabasePane() {
 
   const noMatch = query !== null && matches.length === 0;
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div
-        role="toolbar"
-        aria-label="Database toolbar"
-        className={cn("flex shrink-0 items-center gap-1", islands ? ICON_BUTTON_ROW_INSET : "px-1")}
-      >
-        {TOOLBAR_ACTIONS.map((actionId) => (
-          <ToolbarButton key={actionId} actionId={actionId} />
-        ))}
-      </div>
-      <LoadWarning />
-      <SettingsNotice />
-      {loaded && rows.length === 0 ? (
-        <EmptyState />
-      ) : (
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          {query === null ? null : (
-            <div
-              role="status"
-              aria-label="Speed search"
-              data-state={noMatch ? "noMatch" : "match"}
-              className={cn(
-                "absolute top-1 right-gap z-10 max-w-[80%] truncate rounded-tooltip border bg-raised px-cell leading-(--spacing-row) shadow-popover",
-                noMatch ? "border-danger text-danger" : "border-line text-ink",
-              )}
-            >
-              {query}
-            </div>
+    <div className="relative flex h-full min-h-0 flex-col">
+      {!listShown || query === null ? null : (
+        <div
+          role="status"
+          aria-label="Speed search"
+          data-state={noMatch ? "noMatch" : "match"}
+          style={{ top: head.barPx }}
+          className={cn(
+            "absolute right-gap z-20 mt-1 max-w-[80%] truncate rounded-tooltip border bg-raised px-cell leading-(--spacing-row) shadow-popover",
+            noMatch ? "border-danger text-danger" : "border-line text-ink",
           )}
-          <div ref={scrollRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-1" {...dropHandlers}>
-            {/* Long names scroll sideways by trackpad, Shift+wheel or focus, with no bar: the
-                tree's own height never overflows here, so the vertical bar stays the outer one's. */}
-            <div data-testid="database-tree-scroll" className="relative @container overflow-x-auto scrollbar-none">
-              <DropLine
-                drop={drop}
-                rowHeightPx={rowHeightPx}
-                totalPx={virtualizer.getTotalSize()}
-                indentPx={INDENT_PX}
-              />
-              <ul
-                role="tree"
-                aria-label="Datasources"
-                tabIndex={selectedIndex === -1 ? 0 : -1}
-                className="group/tree w-max min-w-full outline-none"
-                style={{ height: virtualizer.getTotalSize(), paddingTop: virtualItems[0]?.start ?? 0 }}
-                onKeyDown={onKeyDown}
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) setQuery(null);
-                }}
-                onFocus={(event) => {
-                  if (event.target === event.currentTarget && selectedIndex === -1 && rows[0] !== undefined) {
-                    selectIndex(0);
-                  }
-                }}
-              >
-                {virtualItems.map((item) => {
-                  const row = rows[item.index];
-                  if (row === undefined) return null;
-                  return (
-                    <TreeRow
-                      key={row.key}
-                      row={row}
-                      index={item.index}
-                      selected={isRowSelected(treeSelection, row)}
-                      lead={item.index === selectedIndex}
-                      dropInto={drop?.indicator.kind === "into" && drop.indicator.index === item.index}
-                      positions={positionsByIndex.get(item.index) ?? NO_POSITIONS}
-                      onSelect={(clicked, keepFocus) => {
-                        setQuery(null);
-                        selectRow(clicked, keepFocus);
-                      }}
-                      onPress={press}
-                      onClick={click}
-                      onMenu={menu}
-                      onToggle={toggle}
-                      onActivate={activate}
-                      onItemDragStart={startDrag}
-                      onItemDragEnd={endDrag}
-                      register={(key, element) => {
-                        if (element === null) elements.current.delete(key);
-                        else elements.current.set(key, element);
-                      }}
-                    />
-                  );
-                })}
-              </ul>
-            </div>
-          </div>
+        >
+          {query}
         </div>
       )}
+      {/* The toolbar sticks inside the scroller, so rows pass beneath its frosted fill. */}
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-1"
+        style={{ scrollPaddingTop: head.barPx }}
+        {...(listShown ? dropHandlers : {})}
+      >
+        <DatabaseToolbar ref={barRef} />
+        <LoadWarning />
+        <SettingsNotice />
+        {listShown ? (
+          /* Long names scroll sideways by trackpad, Shift+wheel or focus, with no bar: the
+                tree's own height never overflows here, so the vertical bar stays the outer one's. */
+          <div
+            ref={listRef}
+            data-testid="database-tree-scroll"
+            className="relative mt-1 @container overflow-x-auto scrollbar-none"
+          >
+            <DropLine drop={drop} rowHeightPx={rowHeightPx} totalPx={virtualizer.getTotalSize()} indentPx={INDENT_PX} />
+            <ul
+              role="tree"
+              aria-label="Datasources"
+              tabIndex={selectedIndex === -1 ? 0 : -1}
+              className="group/tree w-max min-w-full outline-none"
+              style={{
+                height: virtualizer.getTotalSize(),
+                paddingTop: (virtualItems[0]?.start ?? head.listOffsetPx) - head.listOffsetPx,
+              }}
+              onKeyDown={onKeyDown}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setQuery(null);
+              }}
+              onFocus={(event) => {
+                if (event.target === event.currentTarget && selectedIndex === -1 && rows[0] !== undefined) {
+                  selectIndex(0);
+                }
+              }}
+            >
+              {virtualItems.map((item) => {
+                const row = rows[item.index];
+                if (row === undefined) return null;
+                return (
+                  <TreeRow
+                    key={row.key}
+                    row={row}
+                    index={item.index}
+                    selected={isRowSelected(treeSelection, row)}
+                    lead={item.index === selectedIndex}
+                    dropInto={drop?.indicator.kind === "into" && drop.indicator.index === item.index}
+                    positions={positionsByIndex.get(item.index) ?? NO_POSITIONS}
+                    onSelect={(clicked, keepFocus) => {
+                      setQuery(null);
+                      selectRow(clicked, keepFocus);
+                    }}
+                    onPress={press}
+                    onClick={click}
+                    onMenu={menu}
+                    onToggle={toggle}
+                    onActivate={activate}
+                    onItemDragStart={startDrag}
+                    onItemDragEnd={endDrag}
+                    register={(key, element) => {
+                      if (element === null) elements.current.delete(key);
+                      else elements.current.set(key, element);
+                    }}
+                  />
+                );
+              })}
+            </ul>
+          </div>
+        ) : (
+          <EmptyState />
+        )}
+      </div>
     </div>
   );
 }

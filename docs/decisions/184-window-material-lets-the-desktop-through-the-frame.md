@@ -11,7 +11,8 @@ how much shows through three surfaces, and only those:
   OS's own material: macOS under-window vibrancy, and Mica from Windows 11 22H2 (build 22621) on;
 - menus, context menus, toolbar dropdowns, popovers such as the database switcher and the data
   source picker, over the window behind them,
-  blurred 12 px;
+  blurred 12 px, and the Database tool window's toolbar, which stays at the top of the tree while
+  its rows scroll beneath it, in the pane's own colour at the menus' opacity and blur;
 - Find Action, over the dimmed window behind it, blurred 16 px.
 
 | Material | Frame       | Menus       | Find Action | Text on the frame |

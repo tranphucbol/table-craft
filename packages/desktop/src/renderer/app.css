@@ -242,6 +242,13 @@
   backdrop-filter: var(--tc-menu-backdrop);
 }
 
+/* A bar rows scroll beneath, such as the Database toolbar: the pane's own fill at a menu's opacity,
+   so it reads as the pane and still shows what passes under it, blurred. */
+@utility frosted-bar {
+  background-color: color-mix(in srgb, var(--tc-panel) var(--tc-menu-opacity), transparent);
+  backdrop-filter: var(--tc-menu-backdrop);
+}
+
 @utility backdrop-palette {
   backdrop-filter: var(--tc-palette-backdrop);
 }
