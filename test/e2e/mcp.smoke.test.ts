@@ -472,6 +472,11 @@ describe.runIf(SMOKE_ENABLED)("MCP server live test", () => {
       await clip.type(note, DENY_NOTE);
       await expect.poll(() => noted.getByTestId("mcp-approval-countdown").textContent()).toBe("Waiting for you");
       expect(await noted.getByTestId("mcp-deny").textContent()).toBe("Deny and send note");
+      const fits = await note.evaluate((element) => {
+        const field = element as unknown as { scrollHeight: number; clientHeight: number };
+        return field.scrollHeight <= field.clientHeight;
+      });
+      expect(fits, "one line of note fits the field without a scrollbar").toBe(true);
       await clip.moment("held", noted.getByTestId("mcp-approval-countdown"));
       await captureNote(page, "01-approval-note-held");
       await clip.pause(1_500);

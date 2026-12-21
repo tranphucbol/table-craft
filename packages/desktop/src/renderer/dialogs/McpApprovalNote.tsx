@@ -6,8 +6,15 @@ import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
 import { useClock } from "@table-craft/desktop/renderer/ui/useClock.js";
 import { APPROVAL_NOTE_MAX, type McpApprovalView } from "@table-craft/desktop/settings/mcp.js";
 
-/** `h-row` would hold it to one line; it grows with the text up to a few lines, then scrolls. */
-const NOTE_CLASS = cn(FIELD_CLASS, "h-auto max-h-24 min-h-row resize-none py-0.5 leading-normal field-sizing-content");
+/**
+ * `h-row` would hold it to one line; it grows with the text up to a few lines, then scrolls. A line
+ * is the row less the 1px border and 1px padding on each side, so one line fills the row exactly:
+ * any taller and the field overflows its own min height and shows a scrollbar for a single line.
+ */
+const NOTE_CLASS = cn(
+  FIELD_CLASS,
+  "h-auto max-h-24 min-h-row resize-none py-px leading-[calc(var(--spacing-row)-4px)] field-sizing-content",
+);
 
 const NOTE_LABEL = "Note to the agent";
 const HELD_LABEL = "Waiting for you";
