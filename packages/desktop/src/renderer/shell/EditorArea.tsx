@@ -38,6 +38,7 @@ import { ActionButton } from "@table-craft/desktop/renderer/ui/ActionButton.js";
 import { Handle } from "@table-craft/desktop/renderer/ui/Handle.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
 import { TAB_FOCUS_RING } from "@table-craft/desktop/renderer/ui/focusRing.js";
+import { REDUCED_SELECTED_TAB, REDUCED_TAB } from "@table-craft/desktop/renderer/ui/reduced.js";
 import { MENU_CONTENT, MENU_ITEM, MENU_SEPARATOR, MENU_SHORTCUT } from "@table-craft/desktop/renderer/ui/menu.js";
 import { TableEditor } from "@table-craft/desktop/renderer/table/TableEditor.js";
 import { ACTION_ICONS, CloseIcon, ReadOnlyIcon } from "@table-craft/desktop/renderer/ui/icons.js";
@@ -179,11 +180,15 @@ function TabButton({
             cancelDragFrame.current = null;
             onDrag(null);
           }}
+          data-active={active || undefined}
           className={cn(
-            "group flex h-tab shrink-0 items-center gap-cell border-r border-b-2 border-r-line px-gap",
+            "group flex h-tab shrink-0 items-center gap-cell border-r border-b-2 border-r-line px-gap reduced:border-r-transparent",
             TAB_FOCUS_RING,
             active ? "border-b-accent text-ink" : "border-b-transparent text-ink-muted hover:bg-hover",
             tint ?? (active ? "bg-canvas" : null),
+            // A tinted tab keeps its underline: the tint fills it, so the underline is its only active mark.
+            tint === null && REDUCED_TAB,
+            tint === null && active && REDUCED_SELECTED_TAB,
           )}
         >
           <button

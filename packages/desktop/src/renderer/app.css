@@ -1,9 +1,30 @@
 @import "tailwindcss";
 
+/* Reduce borders (decision 183): `apply.ts` sets the attribute on the root while the setting is on. */
+@custom-variant reduced (&:where([data-reduce-borders] *));
+
+/* With Reduce borders an island's bars step off its canvas instead of drawing a line under them, half
+   way to the frame so the island still stands out from the frame, and every line left inside an
+   island draws in one softer tone (decision 183). Declared here so it resolves against the root's
+   `--tc-border` before an island takes it over. */
+:root {
+  --tc-chrome: color-mix(in srgb, var(--tc-canvas) 50%, var(--tc-frame));
+  --tc-border-soft: color-mix(in srgb, var(--tc-border) 55%, var(--tc-canvas));
+}
+
+/* Unlayered and more specific than CodeMirror's injected theme, which draws the gutter on `panel`. */
+:root[data-reduce-borders] .cm-editor .cm-gutters {
+  background-color: var(--tc-canvas);
+  border-right-color: var(--tc-border-soft);
+}
+
 /* Values come from `appearance/apply.ts`; this file only names them for Tailwind (decision 012). */
 @theme inline {
   --color-canvas: var(--tc-canvas);
   --color-frame: var(--tc-frame);
+  --color-frame-fill: var(--tc-frame-fill);
+  --color-menu: var(--tc-menu-fill);
+  --color-palette: var(--tc-palette-fill);
   --color-island-edge: var(--tc-island-edge);
   --color-panel: var(--tc-panel);
   --color-raised: var(--tc-raised);
@@ -136,12 +157,62 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* `color-scheme` alone gives every theme the same grey native scrollbar. `scrollbar-color` is
-   inherited, so this one rule reaches every scroller, CodeMirror's included; the transparent track
-   lets each surface's own background show through the gutter. */
+/* Scrollbars stay out of sight until the pointer is over their pane, then show a faint thin thumb
+   that firms up under the pointer, as in JetBrains and VS Code. Only the `::-webkit-scrollbar`
+   pseudo-elements can size the bar and react to hover; Chromium ignores them on any element that
+   sets `scrollbar-width` or `scrollbar-color`, so neither standard property is used here except
+   `scrollbar-width: none` (`scrollbar-none`), which still hides a bar outright. The thumb is drawn
+   inside a transparent border, so it thickens on hover without the bar changing width.
+   Chromium does not restyle a scrollbar when only its scroller's `:hover` changes, so the hover
+   sets a custom property on the scroller itself, whose change does restyle it. Every element
+   resets that property, so a hovered pane does not light the bars of the panes inside it. */
 :root {
-  --tc-scrollbar-thumb: color-mix(in oklab, var(--tc-ink-muted) 45%, transparent);
-  scrollbar-color: var(--tc-scrollbar-thumb) transparent;
+  --tc-scrollbar-size: 8px;
+  --tc-scrollbar-inset: 2px;
+  --tc-scrollbar-inset-hover: 1px;
+  --tc-scrollbar-thumb-min: 32px;
+  --tc-scrollbar-thumb: color-mix(in srgb, var(--tc-ink-muted) 40%, transparent);
+  --tc-scrollbar-thumb-hover: color-mix(in srgb, var(--tc-ink-muted) 70%, transparent);
+  --tc-scrollbar-thumb-active: var(--tc-ink-muted);
+}
+
+::-webkit-scrollbar {
+  width: var(--tc-scrollbar-size);
+  height: var(--tc-scrollbar-size);
+  background: transparent;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: var(--tc-scrollbar-inset) solid transparent;
+  border-radius: var(--tc-scrollbar-size);
+  background-clip: padding-box;
+  background-color: var(--tc-scrollbar-shown);
+  min-width: var(--tc-scrollbar-thumb-min);
+  min-height: var(--tc-scrollbar-thumb-min);
+}
+
+* {
+  --tc-scrollbar-shown: transparent;
+}
+
+*:hover,
+*:active {
+  --tc-scrollbar-shown: var(--tc-scrollbar-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: var(--tc-scrollbar-inset-hover);
+  background-color: var(--tc-scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  border-width: var(--tc-scrollbar-inset-hover);
+  background-color: var(--tc-scrollbar-thumb-active);
 }
 
 /* Every enabled button answers a press (plan 110): an inset tint over its own background reads on
@@ -164,6 +235,15 @@
 
 @utility surface-raised {
   --tc-hover: var(--tc-selection);
+}
+
+/* Window material (decision 184): what shows behind a menu or Find Action is blurred, never sharp. */
+@utility backdrop-menu {
+  backdrop-filter: var(--tc-menu-backdrop);
+}
+
+@utility backdrop-palette {
+  backdrop-filter: var(--tc-palette-backdrop);
 }
 
 @layer base {
@@ -232,7 +312,7 @@ body,
 
 body {
   overflow: hidden;
-  background: var(--color-canvas);
+  background: var(--tc-window-fill);
   color: var(--color-ink);
   font-family: var(--font-ui);
   font-size: var(--text-ui);

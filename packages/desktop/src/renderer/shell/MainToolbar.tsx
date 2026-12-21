@@ -55,8 +55,8 @@ export function MainToolbar() {
       role="toolbar"
       aria-label="Main toolbar"
       className={cn(
-        "flex h-title-bar shrink-0 items-center gap-gap bg-panel px-gap",
-        islands ? FRAME_SURFACE : "border-b border-line",
+        "flex h-title-bar shrink-0 items-center gap-gap px-gap",
+        islands ? FRAME_SURFACE : "border-b border-line bg-panel",
         custom && "app-drag",
         custom && mac && !fullScreen && "pl-traffic-lights",
         custom && !mac && "title-bar-overlay-inset",

@@ -110,6 +110,7 @@ import { useIslands, useRowHeightPx } from "@table-craft/desktop/renderer/state/
 import { LoadWarning, SettingsNotice } from "@table-craft/desktop/renderer/panes/DatabaseNotices.js";
 import { DatasourceGlyph, useBrandLogo, useDatasourceBrand } from "@table-craft/desktop/renderer/ui/brandIcons.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
+import { REDUCED_TREE_ROW } from "@table-craft/desktop/renderer/ui/reduced.js";
 import { isRunningOn, useConsoles } from "@table-craft/desktop/renderer/state/consoles.js";
 import { ICON_BUTTON } from "@table-craft/desktop/renderer/ui/iconButtonClasses.js";
 import {
@@ -552,6 +553,7 @@ function TreeRow({
           }}
           className={cn(
             "flex h-row cursor-default items-center gap-cell pr-pane-inset whitespace-nowrap outline-none hover:bg-hover",
+            REDUCED_TREE_ROW,
             // The filter row is as wide as the pane and pinned there: sized by its controls it
             // would widen the whole tree and let the pane scroll sideways off its own fields.
             node.kind === "keyFilter" || node.kind === "indexFilter" ? "sticky left-0 w-[100cqw]" : "w-full",

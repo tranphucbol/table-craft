@@ -20,9 +20,11 @@ export function AgentAccessBadge({ datasource }: { readonly datasource: Datasour
       data-access={access}
       title={`AI agents: ${AGENT_ACCESS_LABELS[access]}`}
       className={cn(
-        "shrink-0 rounded border px-0.5 font-ui font-semibold",
+        "shrink-0 rounded border px-0.5 font-ui font-semibold reduced:border-transparent",
         CAP_CENTRED,
-        access === "read" ? "border-line text-ink-muted" : "border-warning text-warning",
+        access === "read"
+          ? "border-line text-ink-muted reduced:bg-raised"
+          : "border-warning text-warning reduced:bg-warning/15",
       )}
     >
       AI

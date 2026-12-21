@@ -37,9 +37,13 @@ most 64 KiB) and lists a broken one with its errors; it cannot be chosen. A chos
 gone or broken falls back to Dark with a notice in the Database pane. Contrast is not enforced on
 user themes. `color-scheme` drives native form controls, and main sets
 `nativeTheme.themeSource` and the window's `backgroundColor` to match. Scrollbars take the theme
-too: `app.css` sets `scrollbar-color` on the root to `inkMuted` at 45% over a transparent track,
-so every scroller, the editor's included, follows a theme switch with no token of its own. That
-rule turns macOS overlay bars into classic ones that always take room, so a one-line field (the
+too: `app.css` styles `::-webkit-scrollbar` for every scroller, the editor's included, as an 8 px
+bar on a transparent track whose thumb is hidden until the pointer is over the pane, then shows as a
+faint `inkMuted` wash (40 %), firms up to 70 % and grows from 4 to 6 px under the pointer, and takes
+full `inkMuted` while dragged, as JetBrains and VS Code do. No token of its own, so it follows a
+theme switch. Chromium drops those pseudo-elements on an element that sets `scrollbar-width` or
+`scrollbar-color`, so neither is set anywhere except `scrollbar-width: none`. The styled bar turns
+macOS overlay bars into classic ones that always take room, so a one-line field (the
 table editor's WHERE and ORDER BY) and a strip too short for a bar (the editor, result and Watch
 tabs, the console toolbar) hide theirs with `scrollbar-width: none` (`scrollbar-none` in
 `app.css`) and still scroll by caret, wheel or trackpad. Content areas (editors, grids, the Output,
@@ -276,6 +280,9 @@ and shadow together. A component picks a level; it never picks a shadow.
   squarer than a tooltip, and rows inside a popover are `rounded` in a `p-1` inset.
 - `surface-raised` re-points `bg-hover` to `bg-selection` inside a `bg-raised` surface, where a
   `raised` hover would vanish.
+- A menu-like list takes `bg-menu backdrop-menu` and the palette `bg-palette backdrop-palette`
+  instead, so they follow [Window material](#window-material); both are their level's fill when it
+  is Solid.
 - A dialog dims what is under it with the one scrim, `OVERLAY_CLASS` (`bg-canvas/60`); a popover
   dims nothing.
 - The tree's drag image rounds like a tooltip but casts nothing: Chromium snapshots it clipped to
@@ -385,7 +392,8 @@ as a two-column form (`FIELD_GRID_CLASS`), section titles semibold `text-ink-mut
   `aria-disabled`; highlighting it lists its errors under the list behind a `border-line` rule.
   Reload Themes and Open Themes Folder sit under the trigger. Density as two native radios; Motion
   as four (System, Full, Reduced, Off), with a muted "Following the system: …" line under System;
-  UI font; under Window, Window style as two radios (Islands, Classic) before Use system title bar.
+  UI font; under Window, Window style as two radios (Islands, Classic), Material as three (Solid,
+  Subtle, Strong; disabled under Classic or High contrast) and Use system title bar.
 - **Editor**: Editor font and a muted line naming the zoom chords.
 - **Data Editor**: Grid font, NULL text, Striped rows, Group digits, page size and Fetch All limit, with a muted
   note that formats are display only and paging applies to the next statement.
@@ -515,7 +523,13 @@ Two surfaces re-point the tokens inside them, so components keep writing `bg-pan
 `bg-raised` (`shell/islands.ts`): an island sets `--tc-panel` to `--tc-canvas`, so a tool window's
 header, a toolbar and the tab strip take the island's surface; the frame's bars (`FRAME_SURFACE`
 on the main toolbar, stripes and status bar) set `--tc-panel` to `--tc-frame` and `--tc-raised` to
-`--tc-frame-raised` and drop their `border-line` edges. Lines inside an island stay. The shell's
+`--tc-frame-raised` and drop their `border-line` edges. Lines inside an island stay, unless
+**Reduce borders** is on: then the island sets `--tc-panel` to `--tc-chrome`, half way from
+`canvas` to the frame, so its bars step off the editor and grid body, the `reduced:` variant turns
+result tab strip and toolbar lines transparent, tab dividers shorten, inner handles become a band with a grip,
+and the editor tab strip, line-number gutter and result grid keep their lines, all in one softer
+`--tc-border-soft` (`border` 55 % into `canvas`) that the island sets as its `--tc-border`
+(decision 183). The shell's
 four resize handles (`Handle` with `gutter`) become the transparent gaps between islands, marked
 by a 2 px bar centred in the gap: `ink-muted` on hover, `accent` while dragged or focused from the
 keyboard; inner handles, such as the split editor's and the result panel's, stay 1 px lines. An
@@ -549,6 +563,33 @@ triggers, chips) keep `rounded` and the flush rule.
 They cast two shadows, `shadow-popover` and `shadow-dialog` ([Elevation](#elevation)). A dark
 scheme casts three to five times as dark as a light one: Tailwind's `shadow-lg`, 10 % black, does
 not show on a dark canvas. Each is a wide soft layer over a tight contact one.
+
+### Window material
+
+Decision 184. `appearance.windowMaterial` (Solid, Subtle, Strong; Strong by default) lets the
+desktop through three surfaces and no others: the frame, menus, and Find Action.
+`appearance/material.ts` holds the alphas and blurs, and `apply.ts` writes them:
+
+| CSS variable            | Tailwind             | Solid      | Subtle dark / light       | Strong                    | Used by                                                                |
+| ----------------------- | -------------------- | ---------- | ------------------------- | ------------------------- | ---------------------------------------------------------------------- |
+| `--tc-window-fill`      | (on `body`)          | `canvas`   | transparent               | transparent               | Under everything; transparent so the native material shows             |
+| `--tc-frame-fill`       | `bg-frame-fill`      | `frame`    | `frame` at 98 % / 96 %    | `frame` at 62 %           | The shell behind the islands; `FRAME_SURFACE` points `--tc-panel` here |
+| `--tc-frame-ink-muted`  | (in `FRAME_SURFACE`) | `inkMuted` | `inkMuted`                | `ink`                     | Muted text on the frame's bars, kept at AA over a bright desktop       |
+| `--tc-menu-fill`        | `bg-menu`            | `raised`   | `raised` at 99 % / 94 %   | `raised` at 80 %          | Menus, context menus, `Dropdown` lists, the data source picker         |
+| `--tc-menu-backdrop`    | `backdrop-menu`      | `none`     | blur 12 px, saturate 90 % | blur 12 px, saturate 90 % | The same                                                               |
+| `--tc-palette-fill`     | `bg-palette`         | `panel`    | `panel` at 96 % / 94 %    | `panel` at 70 %           | Find Action                                                            |
+| `--tc-palette-backdrop` | `backdrop-palette`   | `none`     | blur 16 px, saturate 90 % | blur 16 px, saturate 90 % | The same                                                               |
+
+`data-material` on the root names the material in force. It is Solid under Classic, a High
+contrast theme and the OS's Reduce transparency, whatever the setting says. Under the frame, main
+asks the OS for its material (`nativeMaterial` in `main/chrome.ts`): macOS `under-window`
+vibrancy following the window's focus, Mica from Windows 11 build 22621; the window's background
+and the Windows caption band go clear. Linux and older Windows keep the opaque frame colour under
+the renderer, so the frame there looks solid.
+
+Islands, tooltips, (i) hints, SQL completion, popovers holding fields, the value panel, grid cell
+editors and dialog bodies stay opaque at every material, and the dialog scrim stays a plain 60 %
+dim. Alpha goes on the fill, never `opacity`, so text and icons stay solid.
 
 ## Database explorer
 

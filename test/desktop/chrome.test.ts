@@ -6,7 +6,12 @@ import {
   COMPACT_DENSITY,
   type Theme,
 } from "@table-craft/desktop/appearance/themes.js";
-import { windowChrome } from "@table-craft/desktop/main/chrome.js";
+import {
+  drawsNativeMaterial,
+  nativeMaterial,
+  TRANSPARENT_WINDOW,
+  windowChrome,
+} from "@table-craft/desktop/main/chrome.js";
 
 const DARK = BUILT_IN_THEMES.dark;
 const SOLAR: Theme = {
@@ -111,6 +116,53 @@ describe("window chrome", () => {
       });
 
       expect(chrome.overlay?.color).toBe(frameColors(theme).frame);
+    }
+  });
+
+  it("givenTranslucentWindow_whenChromeBuilt_thenOverlayIsClear", () => {
+    const chrome = windowChrome({
+      platform: "win32",
+      theme: DARK,
+      density: COMFORTABLE_DENSITY,
+      systemTitleBar: false,
+      windowStyle: "islands",
+      translucent: true,
+    });
+
+    expect(chrome.overlay?.color).toBe(TRANSPARENT_WINDOW);
+  });
+});
+
+describe("native material", () => {
+  it("givenMac_whenMaterialChosen_thenUnderWindowVibrancy", () => {
+    for (const material of ["subtle", "strong"] as const) {
+      const native = nativeMaterial({ platform: "darwin", osRelease: "25.0.0", material });
+
+      expect(native).toEqual({ vibrancy: "under-window", backgroundMaterial: null });
+      expect(drawsNativeMaterial(native)).toBe(true);
+    }
+    expect(nativeMaterial({ platform: "darwin", osRelease: "25.0.0", material: "solid" }).vibrancy).toBeNull();
+  });
+
+  it("givenWindows11_whenMaterialChosen_thenMica", () => {
+    const native = nativeMaterial({ platform: "win32", osRelease: "10.0.22631", material: "strong" });
+
+    expect(native).toEqual({ vibrancy: null, backgroundMaterial: "mica" });
+    expect(nativeMaterial({ platform: "win32", osRelease: "10.0.22631", material: "solid" })).toEqual({
+      vibrancy: null,
+      backgroundMaterial: "none",
+    });
+  });
+
+  it("givenWindows10OrLinux_whenMaterialChosen_thenNothingNative", () => {
+    for (const [platform, osRelease] of [
+      ["win32", "10.0.19045"],
+      ["linux", "6.8.0-45-generic"],
+    ] as const) {
+      const native = nativeMaterial({ platform, osRelease, material: "strong" });
+
+      expect(native).toEqual({ vibrancy: null, backgroundMaterial: null });
+      expect(drawsNativeMaterial(native)).toBe(false);
     }
   });
 });

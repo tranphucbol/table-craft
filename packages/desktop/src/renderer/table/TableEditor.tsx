@@ -84,7 +84,7 @@ function Footer({ session }: { readonly session: TableSession }) {
   // Under a chart, whose own status line already ends the tab, an empty footer is a blank strip.
   if (quiet && session.result?.chart?.shown === true) return null;
   return (
-    <div className="flex h-row shrink-0 items-center gap-gap border-t border-line bg-panel px-gap text-ink-muted">
+    <div className="flex h-row shrink-0 items-center gap-gap border-t border-line bg-panel px-gap text-ink-muted reduced:border-t-transparent">
       {pending === null ? null : (
         <span data-testid="pending-changes" className="text-ink">
           {pending}
@@ -139,7 +139,7 @@ export function TableEditor({ tableId }: { readonly tableId: string }) {
       {...{ [REGION_ATTRIBUTE]: "tableEditor" }}
       className={cn("flex min-h-0 flex-1 flex-col", tintFrame(color))}
     >
-      <div className="flex shrink-0 items-center gap-gap border-b border-line bg-panel p-gap">
+      <div className="flex shrink-0 items-center gap-gap border-b border-line bg-panel p-gap reduced:border-b-transparent">
         <FilterBar
           label="WHERE"
           value={session.draft.where}

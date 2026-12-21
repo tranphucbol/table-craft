@@ -1,10 +1,13 @@
 // Whole class names, so Tailwind finds them when it scans the source.
 
 /**
- * The toolbar, stripes and status bar sit on the frame, so their `panel` and their buttons' `raised`
- * hover read as the frame's colours (decision 141); their descendants inherit the remap.
+ * The toolbar, stripes and status bar sit on the frame and paint nothing themselves, so the
+ * frame's material shows through them; their `panel` and their buttons' `raised` hover read as the
+ * frame's colours (decision 141), and their muted text as the material's (decision 184). Their
+ * descendants inherit the remap.
  */
-export const FRAME_SURFACE = "[--tc-panel:var(--tc-frame)] [--tc-raised:var(--tc-frame-raised)]";
+export const FRAME_SURFACE =
+  "[--tc-panel:var(--tc-frame-fill)] [--tc-raised:var(--tc-frame-raised)] [--tc-ink-muted:var(--tc-frame-ink-muted)]";
 
 /** The status bar's items line up with the islands' content: past the stripe, the gap, and the island's `pane-inset`. */
 export const STATUS_BAR_ISLAND_INSET = "px-[calc(var(--tc-stripe-width)+var(--tc-island-gap)+var(--tc-pane-inset))]";
@@ -20,8 +23,10 @@ export const TEXT_TAB_ROW_INSET = "px-[calc(var(--tc-pane-inset)-var(--tc-gap))]
 export const CORNER_ISLAND_INSET = "pl-1 pr-[calc(var(--tc-pane-inset)-var(--spacing))]";
 
 /**
- * An island shares the editor's surface: what draws on `panel` inside it draws on `canvas` (decision 141).
+ * An island shares the editor's surface: what draws on `panel` inside it draws on `canvas` (decision 141),
+ * or on the `chrome` step when Reduce borders takes the lines under its bars away, which also
+ * softens every line left inside it to `border-soft` (decision 183).
  * It clips its content to its corners, so focus outlines inside it draw inward or the edge would cut them.
  */
 export const ISLAND_SURFACE =
-  "h-full min-h-0 overflow-hidden rounded-island border border-island-edge bg-canvas [--tc-panel:var(--tc-canvas)] [&_:focus-visible]:-outline-offset-2";
+  "h-full min-h-0 overflow-hidden rounded-island border border-island-edge bg-canvas [--tc-panel:var(--tc-canvas)] reduced:[--tc-panel:var(--tc-chrome)] reduced:[--tc-border:var(--tc-border-soft)] reduced:border-(--tc-island-edge-reduced) reduced:bg-clip-padding [&_:focus-visible]:-outline-offset-2";

@@ -10,6 +10,7 @@ import {
   type UserThemeId,
 } from "@table-craft/desktop/appearance/themes.js";
 import { isWindowStyle, type WindowStyle } from "@table-craft/desktop/appearance/islands.js";
+import { isWindowMaterial, type WindowMaterial } from "@table-craft/desktop/appearance/material.js";
 import { isMotionChoice, type MotionChoice } from "@table-craft/desktop/appearance/motion.js";
 import { isUpdateChannelSetting, type UpdateChannelSetting } from "@table-craft/desktop/settings/channel.js";
 import { isChord, type Chord, type KeymapOverrides } from "@table-craft/desktop/settings/chords.js";
@@ -44,6 +45,10 @@ export interface AppearanceSettings {
   readonly motion: MotionChoice;
   /** Islands draws the editor and tool windows as cards on a frame; classic butts them together (decision 141). */
   readonly windowStyle: WindowStyle;
+  /** Drop the lines inside tool windows, the editor and the grid where a tone step or space already separates. */
+  readonly reduceBorders: boolean;
+  /** How much of the desktop shows through the frame, menus and Find Action (decision 184). */
+  readonly windowMaterial: WindowMaterial;
   /** Frame the window with the operating system's title bar; main reads it at window creation. */
   readonly systemTitleBar: boolean;
   /** Draw each data source's database logo instead of the generic glyph (decision 128). */
@@ -364,6 +369,8 @@ export const DEFAULT_SETTINGS: Settings = {
     },
     motion: "system",
     windowStyle: "islands",
+    reduceBorders: true,
+    windowMaterial: "strong",
     systemTitleBar: false,
     brandIcons: true,
     brandIconColor: "brand",
@@ -623,6 +630,11 @@ export function readSettings(input: unknown): Settings {
       },
       motion: isMotionChoice(appearance.motion) ? appearance.motion : defaults.appearance.motion,
       windowStyle: isWindowStyle(appearance.windowStyle) ? appearance.windowStyle : defaults.appearance.windowStyle,
+      reduceBorders:
+        typeof appearance.reduceBorders === "boolean" ? appearance.reduceBorders : defaults.appearance.reduceBorders,
+      windowMaterial: isWindowMaterial(appearance.windowMaterial)
+        ? appearance.windowMaterial
+        : defaults.appearance.windowMaterial,
       systemTitleBar:
         typeof appearance.systemTitleBar === "boolean" ? appearance.systemTitleBar : defaults.appearance.systemTitleBar,
       brandIcons: typeof appearance.brandIcons === "boolean" ? appearance.brandIcons : defaults.appearance.brandIcons,

@@ -333,7 +333,7 @@ function Rows({ ownerId, result, visible, host, edits }: RowsProps) {
     >
       <div
         role="row"
-        className="sticky top-0 z-20 grid h-row w-max min-w-full border-b border-line bg-panel"
+        className="sticky top-0 z-20 grid h-row w-max min-w-full border-b border-line bg-panel reduced:bg-canvas"
         style={{ gridTemplateColumns: template }}
       >
         <div data-gutter-header className="sticky left-0 z-30 border-r border-line bg-panel" />

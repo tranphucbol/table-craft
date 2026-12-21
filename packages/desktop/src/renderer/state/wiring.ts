@@ -360,6 +360,7 @@ const CLUSTER_REFRESH_TICKS = 5;
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const MORE_CONTRAST_QUERY = "(prefers-contrast: more)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const REDUCED_TRANSPARENCY_QUERY = "(prefers-reduced-transparency: reduce)";
 
 /** The part of a `MediaQueryList` the appearance follows. */
 export interface MediaQuery {
@@ -375,8 +376,9 @@ export interface AppearanceTarget {
 
 /**
  * Keeps the window's look in step with the settings (decision 032): applies them now, again on
- * every change, and whenever the OS's scheme, contrast or motion preference changes, which a
- * `"system"` theme (plan 013 decision 8) and a `"system"` motion (plan 109) follow. Returns the unsubscribe.
+ * every change, and whenever the OS's scheme, contrast, motion or transparency preference changes,
+ * which a `"system"` theme (plan 013 decision 8), a `"system"` motion (plan 109) and the window
+ * material (decision 184) follow. Returns the unsubscribe.
  */
 export function installAppearance(
   store: SettingsStore = useSettings,
@@ -385,11 +387,13 @@ export function installAppearance(
   const dark = target.matchMedia(DARK_QUERY);
   const contrast = target.matchMedia(MORE_CONTRAST_QUERY);
   const reducedMotion = target.matchMedia(REDUCED_MOTION_QUERY);
+  const reducedTransparency = target.matchMedia(REDUCED_TRANSPARENCY_QUERY);
   const readSystem = () =>
     store.getState().setSystem({
       prefersDark: dark.matches,
       prefersMoreContrast: contrast.matches,
       prefersReducedMotion: reducedMotion.matches,
+      prefersReducedTransparency: reducedTransparency.matches,
     });
   const apply = () => {
     const state = store.getState();
@@ -411,11 +415,13 @@ export function installAppearance(
   dark.addEventListener("change", readSystem);
   contrast.addEventListener("change", readSystem);
   reducedMotion.addEventListener("change", readSystem);
+  reducedTransparency.addEventListener("change", readSystem);
   return () => {
     offStore();
     dark.removeEventListener("change", readSystem);
     contrast.removeEventListener("change", readSystem);
     reducedMotion.removeEventListener("change", readSystem);
+    reducedTransparency.removeEventListener("change", readSystem);
   };
 }
 

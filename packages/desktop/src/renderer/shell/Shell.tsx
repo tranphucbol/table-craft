@@ -73,7 +73,7 @@ export function Shell() {
   const sizes = useLayout((state) => state.layout.sizes);
   const islands = useIslands();
   return (
-    <main className={cn("flex h-full flex-col text-ink", islands ? "bg-frame" : "bg-canvas")}>
+    <main className={cn("flex h-full flex-col text-ink", islands ? "bg-frame-fill" : "bg-canvas")}>
       <MainToolbar />
       <div className="flex min-h-0 flex-1">
         <Stripe side="left" top={LEFT_STRIPE_TOP} bottom={LEFT_STRIPE_BOTTOM} />

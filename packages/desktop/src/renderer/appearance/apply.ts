@@ -5,9 +5,22 @@ import {
   ISLANDS_POPOVER_RADIUS_PX,
   TOOLTIP_RADIUS_PX,
   TRAFFIC_LIGHT_INSET_PX,
+  withAlpha,
   type Appearance,
   type ColorScheme,
 } from "@table-craft/desktop/renderer/appearance/tokens.js";
+
+const TRANSPARENT = "transparent";
+/** Reduce borders (decision 183): the gap between islands, and beside a stripe button. */
+const REDUCED_ISLAND_GAP_PX = 2;
+
+/** Below 100 % the backdrop's colour would tint the surface; a little desaturation keeps it the theme's. */
+const BACKDROP_SATURATE = "90%";
+const NO_BACKDROP = "none";
+
+function backdrop(blurPx: number): string {
+  return blurPx > 0 ? `blur(${blurPx}px) saturate(${BACKDROP_SATURATE})` : NO_BACKDROP;
+}
 
 function kebab(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -15,15 +28,27 @@ function kebab(name: string): string {
 
 /** The CSS variables `app.css` maps onto Tailwind's theme. */
 export function appearanceVariables(appearance: Appearance): Readonly<Record<string, string>> {
-  const { colors, fonts, density, motion, frame, windowStyle, elevation } = appearance;
+  const { colors, fonts, density, motion, frame, windowStyle, elevation, material } = appearance;
   const accentShades = fillShades(colors.accent, colors.accentInk);
   const dangerShades = fillShades(colors.danger, colors.accentInk);
   const islands = windowStyle === "islands";
+  const islandGapPx = islands && appearance.reduceBorders ? REDUCED_ISLAND_GAP_PX : density.islandGapPx;
   return {
     "--tc-canvas": colors.canvas,
     "--tc-frame": frame.frame,
     "--tc-frame-raised": frame.frameRaised,
     "--tc-island-edge": frame.islandEdge,
+    // A canvas edge is there only to vanish; under Reduce borders the chrome band meets it and would
+    // show it as a dark outline, so it goes transparent and the island's fill stops inside it.
+    "--tc-island-edge-reduced": frame.islandEdge === colors.canvas ? TRANSPARENT : frame.islandEdge,
+    // A material other than Solid lets the OS's own material behind the window through the frame.
+    "--tc-window-fill": material.material === "solid" ? colors.canvas : TRANSPARENT,
+    "--tc-frame-fill": withAlpha(frame.frame, material.frameAlpha),
+    "--tc-frame-ink-muted": material.frameFullInk ? colors.ink : colors.inkMuted,
+    "--tc-menu-fill": withAlpha(colors.raised, material.menuAlpha),
+    "--tc-menu-backdrop": backdrop(material.menuBlurPx),
+    "--tc-palette-fill": withAlpha(colors.panel, material.paletteAlpha),
+    "--tc-palette-backdrop": backdrop(material.paletteBlurPx),
     "--tc-panel": colors.panel,
     "--tc-raised": colors.raised,
     "--tc-border": colors.border,
@@ -60,7 +85,7 @@ export function appearanceVariables(appearance: Appearance): Readonly<Record<str
     "--tc-grid-column-max-width": `${density.gridColumnMaxWidthPx}px`,
     "--tc-value-panel-width": `${density.valuePanelWidthPx}px`,
     "--tc-console-height": `${density.consoleHeightPx}px`,
-    "--tc-stripe-width": `${islands ? density.tabHeightPx + density.islandGapPx : density.stripeWidthPx}px`,
+    "--tc-stripe-width": `${islands ? density.tabHeightPx + islandGapPx : density.stripeWidthPx}px`,
     "--tc-tab-height": `${density.tabHeightPx}px`,
     "--tc-title-bar-height": `${density.titleBarHeightPx}px`,
     "--tc-traffic-light-inset": `${TRAFFIC_LIGHT_INSET_PX}px`,
@@ -80,7 +105,7 @@ export function appearanceVariables(appearance: Appearance): Readonly<Record<str
     "--tc-picker-list-height": `${density.pickerListHeightPx}px`,
     "--tc-plan-details-width": `${density.planDetailsWidthPx}px`,
     "--tc-plan-bar-height": `${density.planBarHeightPx}px`,
-    "--tc-island-gap": `${density.islandGapPx}px`,
+    "--tc-island-gap": `${islandGapPx}px`,
     "--tc-island-radius": `${islands ? density.islandRadiusPx : 0}px`,
     "--tc-dialog-radius": `${islands ? density.islandRadiusPx : CLASSIC_DIALOG_RADIUS_PX}px`,
     "--tc-popover-radius": `${islands ? ISLANDS_POPOVER_RADIUS_PX : CLASSIC_POPOVER_RADIUS_PX}px`,
@@ -106,7 +131,16 @@ export function appearanceVariables(appearance: Appearance): Readonly<Record<str
   };
 }
 
-/** Writes every variable, and `color-scheme` so native controls match the theme; `app.css` colours the scrollbars. */
+/** The attribute `app.css`'s `reduced` variant keys on; the root carries it only while Reduce borders is on. */
+export const REDUCE_BORDERS_ATTRIBUTE = "data-reduce-borders";
+
+/** The window material in force, after its fallbacks; read by the smoke suites. */
+export const MATERIAL_ATTRIBUTE = "data-material";
+
+/**
+ * Writes every variable, `color-scheme` so native controls match the theme (`app.css` colours the
+ * scrollbars), and the Reduce borders and material attributes.
+ */
 export function applyAppearance(
   appearance: Appearance,
   colorScheme: ColorScheme,
@@ -114,4 +148,6 @@ export function applyAppearance(
 ): void {
   for (const [name, value] of Object.entries(appearanceVariables(appearance))) root.style.setProperty(name, value);
   root.style.setProperty("color-scheme", colorScheme);
+  root.toggleAttribute(REDUCE_BORDERS_ATTRIBUTE, appearance.reduceBorders);
+  root.setAttribute(MATERIAL_ATTRIBUTE, appearance.material.material);
 }

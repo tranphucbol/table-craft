@@ -84,6 +84,7 @@ import { useServicesTree } from "@table-craft/desktop/renderer/state/servicesTre
 import { useTables } from "@table-craft/desktop/renderer/state/tables.js";
 import { useTabs } from "@table-craft/desktop/renderer/state/tabs.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
+import { REDUCED_TREE_ROW } from "@table-craft/desktop/renderer/ui/reduced.js";
 import { MENU_ITEM, WIDE_MENU_CONTENT } from "@table-craft/desktop/renderer/ui/menu.js";
 import {
   CollapsedIcon,
@@ -673,6 +674,7 @@ export function ServicesPane() {
               style={{ paddingLeft: `calc(var(--spacing-pane-inset) + ${String(row.depth * INDENT_PX)}px)` }}
               className={cn(
                 "flex h-row cursor-default items-center gap-cell pr-pane-inset outline-none hover:bg-hover",
+                REDUCED_TREE_ROW,
                 isSelected && "bg-raised group-focus-within/tree:bg-selection",
                 !isSelected && active && "bg-raised",
               )}

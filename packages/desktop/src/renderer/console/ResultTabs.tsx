@@ -19,6 +19,7 @@ import {
 } from "@table-craft/desktop/renderer/model/serverMessages.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
 import { TAB_FOCUS_RING } from "@table-craft/desktop/renderer/ui/focusRing.js";
+import { REDUCED_TAB, REDUCED_SELECTED_TAB } from "@table-craft/desktop/renderer/ui/reduced.js";
 import { ACTION_ICONS, WarningIcon } from "@table-craft/desktop/renderer/ui/icons.js";
 
 const OUTPUT_TITLE = "Output";
@@ -43,13 +44,16 @@ function TabButton({
     <div
       role="tab"
       aria-selected={selected}
+      data-active={selected || undefined}
       data-kind={kind}
       tabIndex={selected ? 0 : -1}
       title={tooltip}
       className={cn(
         "flex h-full shrink-0 cursor-default items-center gap-1 border-r border-b-2 border-r-line px-gap",
         TAB_FOCUS_RING,
+        REDUCED_TAB,
         selected ? "border-b-accent bg-canvas text-ink" : "border-b-transparent text-ink-muted hover:bg-hover",
+        selected && REDUCED_SELECTED_TAB,
       )}
       onMouseDown={onSelect}
       onKeyDown={(event) => {
@@ -93,7 +97,7 @@ export function ResultTabs({ consoleId, session }: { readonly consoleId: string;
       <div
         role="tablist"
         aria-label="Results"
-        className="flex h-row shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden border-b border-line bg-panel"
+        className="flex h-row shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden border-b border-line bg-panel reduced:border-b-transparent"
       >
         <TabButton selected={active === null} title={OUTPUT_TITLE} onSelect={() => showResult(consoleId, OUTPUT_TAB)} />
         {session.results.map((result) => (

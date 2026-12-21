@@ -61,14 +61,20 @@ export interface SettingsStoreOptions {
 }
 
 /**
- * The theme's system appearance plus `prefers-reduced-motion`, which only the renderer reads
- * (plan 109 decision 11), so main's `SystemAppearance` stays as it is.
+ * The theme's system appearance plus `prefers-reduced-motion` and `prefers-reduced-transparency`,
+ * which only the renderer reads (plan 109 decision 11), so main's `SystemAppearance` stays as it is.
  */
 export interface SystemPreferences extends SystemAppearance {
   readonly prefersReducedMotion: boolean;
+  readonly prefersReducedTransparency: boolean;
 }
 
-const DARK_SYSTEM: SystemPreferences = { prefersDark: true, prefersMoreContrast: false, prefersReducedMotion: false };
+const DARK_SYSTEM: SystemPreferences = {
+  prefersDark: true,
+  prefersMoreContrast: false,
+  prefersReducedMotion: false,
+  prefersReducedTransparency: false,
+};
 
 function failureText(answer: InvokeResult<unknown>): string | null {
   return answer.ok ? null : `${answer.error.message} ${answer.error.hint}`;
@@ -116,7 +122,8 @@ export function createSettingsStore(options: SettingsStoreOptions) {
         if (
           current.prefersDark === system.prefersDark &&
           current.prefersMoreContrast === system.prefersMoreContrast &&
-          current.prefersReducedMotion === system.prefersReducedMotion
+          current.prefersReducedMotion === system.prefersReducedMotion &&
+          current.prefersReducedTransparency === system.prefersReducedTransparency
         ) {
           return;
         }

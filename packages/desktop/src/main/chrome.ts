@@ -3,10 +3,16 @@ import {
   titleBarColor,
   type DensityTokens,
   type Theme,
+  type WindowMaterial,
   type WindowStyle,
 } from "@table-craft/desktop/appearance/themes.js";
 
 const MAC_PLATFORM = "darwin";
+const WINDOWS_PLATFORM = "win32";
+/** Windows 11 22H2: the first build whose DWM draws Mica behind a window (`DWMSBT_MAINWINDOW`). */
+const MICA_MIN_BUILD = 22621;
+/** Fully transparent, so the OS material behind the window shows wherever the renderer does not paint. */
+export const TRANSPARENT_WINDOW = "#00000000";
 /** The traffic lights' left edge, AppKit's own margin for a titled window. */
 const TRAFFIC_LIGHT_X = 12;
 /** The traffic lights' height in points; measured off a `screencapture` of Electron 43 on macOS. */
@@ -26,6 +32,8 @@ export interface WindowChromeInput {
   readonly density: DensityTokens;
   readonly systemTitleBar: boolean;
   readonly windowStyle: WindowStyle;
+  /** The OS draws a material behind the window, so the caption buttons' band stays clear. */
+  readonly translucent?: boolean;
 }
 
 /**
@@ -39,6 +47,7 @@ export function windowChrome({
   density,
   systemTitleBar,
   windowStyle,
+  translucent = false,
 }: WindowChromeInput): WindowChrome {
   if (systemTitleBar) return { options: {}, overlay: null, trafficLights: null };
   const height = density.titleBarHeightPx;
@@ -51,9 +60,47 @@ export function windowChrome({
     };
   }
   const overlay = {
-    color: titleBarColor(theme, windowStyle),
+    color: translucent ? TRANSPARENT_WINDOW : titleBarColor(theme, windowStyle),
     symbolColor: theme.colors.ink,
     height,
   };
   return { options: { titleBarStyle: "hidden", titleBarOverlay: overlay }, overlay, trafficLights: null };
+}
+
+export interface NativeMaterial {
+  /** The macOS visual effect view behind the web contents, or none. */
+  readonly vibrancy: "under-window" | null;
+  /** The Windows system backdrop, or none. */
+  readonly backgroundMaterial: "mica" | "none" | null;
+}
+
+export interface NativeMaterialInput {
+  readonly platform: NodeJS.Platform;
+  /** `os.release()`: on Windows `10.0.<build>`. */
+  readonly osRelease: string;
+  readonly material: WindowMaterial;
+}
+
+function windowsBuild(osRelease: string): number {
+  return Number(osRelease.split(".")[2] ?? 0) || 0;
+}
+
+/**
+ * What the OS draws behind the window for a material already resolved against the theme and the
+ * OS's Reduce transparency (decision 184): macOS's under-window vibrancy, or Mica from Windows 11
+ * 22H2 on. Linux and older Windows draw nothing, and the window keeps its opaque frame colour, so
+ * the renderer's translucent frame composes back to the frame.
+ */
+export function nativeMaterial({ platform, osRelease, material }: NativeMaterialInput): NativeMaterial {
+  const wanted = material !== "solid";
+  if (platform === MAC_PLATFORM) return { vibrancy: wanted ? "under-window" : null, backgroundMaterial: null };
+  if (platform === WINDOWS_PLATFORM && windowsBuild(osRelease) >= MICA_MIN_BUILD) {
+    return { vibrancy: null, backgroundMaterial: wanted ? "mica" : "none" };
+  }
+  return { vibrancy: null, backgroundMaterial: null };
+}
+
+/** Whether the OS draws a material behind the window, which then has to be transparent for it to show. */
+export function drawsNativeMaterial(native: NativeMaterial): boolean {
+  return native.vibrancy !== null || native.backgroundMaterial === "mica";
 }

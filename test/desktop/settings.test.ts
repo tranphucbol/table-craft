@@ -32,6 +32,8 @@ const CHOSEN: Settings = {
     },
     motion: "reduced",
     windowStyle: "classic",
+    reduceBorders: false,
+    windowMaterial: "subtle",
     systemTitleBar: true,
     brandIcons: false,
     brandIconColor: "gray",
@@ -302,6 +304,20 @@ describe("settings document", () => {
     const appearance = { ...CHOSEN.appearance, windowStyle: "floating" };
 
     expect(readSettings({ ...CHOSEN, appearance }).appearance.windowStyle).toBe("islands");
+  });
+
+  it("givenWindowMaterialMissing_whenSettingsRead_thenStrong", () => {
+    const { windowMaterial: _omitted, ...appearance } = CHOSEN.appearance;
+
+    expect(DEFAULT_SETTINGS.appearance.windowMaterial).toBe("strong");
+    expect(readSettings({ ...CHOSEN, appearance }).appearance.windowMaterial).toBe("strong");
+    expect(readSettings(CHOSEN).appearance.windowMaterial).toBe("subtle");
+  });
+
+  it("givenUnknownWindowMaterial_whenSettingsRead_thenDefault", () => {
+    const appearance = { ...CHOSEN.appearance, windowMaterial: "glass" };
+
+    expect(readSettings({ ...CHOSEN, appearance }).appearance.windowMaterial).toBe("strong");
   });
 
   it("givenBrandIconColorMissing_whenSettingsRead_thenBrand", () => {

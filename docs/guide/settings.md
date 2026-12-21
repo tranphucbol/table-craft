@@ -34,6 +34,32 @@ Menus, popovers and dialogs fade in briefly and close at once. To turn that down
   frame, the way JetBrains' Islands theme does.
 - **Classic**: draws them as flat panes split by lines.
 
+### Reduce borders
+
+**Reduce borders**, on by default, drops most lines inside the window: tab strips keep only short dividers
+between tabs and, with the console toolbar, sit on a slightly lighter band than the editor and the
+grid, the islands sit closer together, the active tab
+shows as a rounded, outlined highlight, and tree selections are rounded. The line under the editor
+tabs, the editor's line-number gutter and every line of the result grid stay. A split between the editor and
+its results becomes a thin band with a grip in the middle. The coloured frame of a data source and focus rings stay. Turn it
+off for a line between every bar and pane. The High contrast theme keeps every border.
+
+### Choose a window material
+
+**Window material** sets how much of your desktop shows through the window frame, menus and Find
+Action:
+
+- **Strong**: the default. The frame around the islands, the toolbar, the stripes and the status bar
+  let the desktop show through, blurred by macOS or Windows 11. Menus and Find Action blur what is
+  behind them.
+- **Subtle**: a faint tint of the desktop on the frame, and lightly translucent menus.
+- **Solid**: no translucency anywhere.
+
+The editor, the result grid, tool windows, completion, tooltips and dialogs stay solid in every
+material. Window material needs the Islands window style. High contrast, and Reduce transparency
+in your system's accessibility settings, turn it to Solid until you switch them off. On Linux and
+Windows 10 the frame stays solid; menus and Find Action still blur.
+
 ### Make your own theme
 
 1. Create a JSON file in `themes/` in your [profile folder](data-and-privacy.md).
@@ -88,6 +114,8 @@ back to its default without affecting the others.
 | `appearance.density`                   | `comfortable`, `compact`                                                                                                       | `comfortable`                                  |
 | `appearance.motion`                    | `system`, `full`, `reduced`, `off`                                                                                             | `system`                                       |
 | `appearance.windowStyle`               | `islands`, `classic`                                                                                                           | `islands`                                      |
+| `appearance.reduceBorders`             | `true`, `false`; fewer lines in tab strips, toolbars and the grid, except with High contrast                                   | `true`                                         |
+| `appearance.windowMaterial`            | `solid`, `subtle`, `strong`; how much of the desktop shows through the frame, menus and Find Action, with Islands              | `strong`                                       |
 | `appearance.systemTitleBar`            | `true`, `false`; read when the window opens                                                                                    | `false`                                        |
 | `appearance.brandIcons`                | `true`, `false`; database logos on data sources                                                                                | `true`                                         |
 | `appearance.brandIconColor`            | `brand`, `gray`; the logos' colour                                                                                             | `brand`                                        |
