@@ -34,8 +34,9 @@ import {
 const captureWindow = evidenceFor("132");
 
 /** `frameColors` of the built-in Dark and Light themes. */
-const DARK_FRAME = "rgb(45, 47, 50)";
-const LIGHT_FRAME = "rgb(232, 233, 235)";
+/** The frame at the default Strong material's 62 % (decision 184); the main toolbar paints nothing over it. */
+const DARK_FRAME = "rgba(45, 47, 50, 0.62)";
+const LIGHT_FRAME = "rgba(232, 233, 235, 0.62)";
 const DARK_CANVAS = "rgb(30, 31, 34)";
 const DARK_PANEL = "rgb(43, 45, 48)";
 const COMFORTABLE_RADIUS = "10px";
@@ -173,8 +174,8 @@ describe.runIf(SMOKE_ENABLED)("islands live test", () => {
       const { page } = await launch({ theme: "dark" });
       await fillWindow(page);
 
-      expect((await lookOf(mainToolbar(page))).background).toBe(DARK_FRAME);
-      expect((await lookOf(mainToolbar(page))).bottomEdge).toBe("0px");
+      expect((await lookOf(page.locator("main").first())).background).toBe(DARK_FRAME);
+      expect(await lookOf(mainToolbar(page))).toMatchObject({ background: TRANSPARENT, bottomEdge: "0px" });
       for (const title of ["Database", "Services"]) {
         const island = await lookOf(toolWindow(page, title).locator(ISLAND));
         expect(island).toMatchObject({ background: DARK_CANVAS, radius: COMFORTABLE_RADIUS });
@@ -191,7 +192,8 @@ describe.runIf(SMOKE_ENABLED)("islands live test", () => {
       const { page } = await launch({ theme: "light" });
       await fillWindow(page);
 
-      expect((await lookOf(mainToolbar(page))).background).toBe(LIGHT_FRAME);
+      expect((await lookOf(page.locator("main").first())).background).toBe(LIGHT_FRAME);
+      expect((await lookOf(mainToolbar(page))).background).toBe(TRANSPARENT);
       await captureWindow(page, "02-islands-light");
     },
     SCENARIO_TIMEOUT_MS,
