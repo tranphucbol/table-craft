@@ -38,7 +38,12 @@ import { ActionButton } from "@table-craft/desktop/renderer/ui/ActionButton.js";
 import { Handle } from "@table-craft/desktop/renderer/ui/Handle.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
 import { TAB_FOCUS_RING } from "@table-craft/desktop/renderer/ui/focusRing.js";
-import { REDUCED_SELECTED_TAB, REDUCED_TAB, REDUCED_TAB_INSET } from "@table-craft/desktop/renderer/ui/reduced.js";
+import {
+  REDUCED_SELECTED_TAB,
+  REDUCED_TAB,
+  REDUCED_TAB_HEIGHT,
+  REDUCED_TAB_STRIP,
+} from "@table-craft/desktop/renderer/ui/reduced.js";
 import { MENU_CONTENT, MENU_ITEM, MENU_SEPARATOR, MENU_SHORTCUT } from "@table-craft/desktop/renderer/ui/menu.js";
 import { TableEditor } from "@table-craft/desktop/renderer/table/TableEditor.js";
 import { ACTION_ICONS, CloseIcon, ReadOnlyIcon } from "@table-craft/desktop/renderer/ui/icons.js";
@@ -188,7 +193,7 @@ function TabButton({
             tint ?? (active ? "bg-canvas" : null),
             // A tinted tab keeps its underline: the tint fills it, so the underline is its only active mark.
             tint === null && REDUCED_TAB,
-            tint === null && REDUCED_TAB_INSET,
+            REDUCED_TAB_HEIGHT,
             tint === null && active && REDUCED_SELECTED_TAB,
           )}
         >
@@ -313,7 +318,7 @@ function EditorGroup({
           <div
             role="tablist"
             aria-label="Editor tabs"
-            className={`flex min-w-0 flex-1 overflow-x-auto border-b border-line scrollbar-none ${TEXT_TAB_ROW_INSET}`}
+            className={`flex min-w-0 flex-1 overflow-x-auto border-b border-line scrollbar-none ${TEXT_TAB_ROW_INSET} ${REDUCED_TAB_STRIP}`}
             onWheel={scrollTabsSideways}
           >
             {tabs.map((tab) => (

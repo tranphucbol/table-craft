@@ -63,5 +63,8 @@ clear background colour.
   frame's alpha.
 - `main/windowMaterial.ts` sets vibrancy or Mica only when it changes, since reapplying it on every
   settings change flashes the window. A new window gets it right after creation, while still hidden.
+- Chromium's partial swap blends a repaint over the old frame in a transparent window, leaving a
+  faded copy of changed text in the frame, so `keepTranslucentRepaintsClean` turns it off on macOS
+  and Windows at launch.
 - Smoke tests that read the window's background colour on macOS see it clear unless they set
   `windowMaterial` to `solid`.
