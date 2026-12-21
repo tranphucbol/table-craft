@@ -8,6 +8,7 @@
 import type { Locator, Page } from "playwright-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { seededSqliteFile } from "../support/sqliteFixture.js";
+import { evidenceClipFor } from "./evidenceClip.js";
 import {
   CLOSE_HOOK_TIMEOUT_MS,
   closeApp,
@@ -17,6 +18,7 @@ import {
   launchApp,
   newProfile,
   openConsoleOn,
+  pressChord,
   runStatement,
   SCENARIO_TIMEOUT_MS,
   seedSettings,
@@ -27,11 +29,22 @@ import {
 } from "./harness.js";
 
 const captureWindow = evidenceFor("reduce-borders");
+const recordClip = evidenceClipFor("reduce-borders");
 
 const REDUCE_BORDERS_ATTRIBUTE = "data-reduce-borders";
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 const ISLAND = "xpath=ancestor::div[contains(@class, 'rounded-island')][1]";
 const QUERY = "SELECT * FROM type_probe ORDER BY id";
+/** Enough rows that the grid scrolls, so hovering it shows the scrollbar. */
+const LONG_QUERY =
+  "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300) SELECT i, 'row ' || i AS label FROM n";
+/** Long enough for each step's caption to be read in the evidence video. */
+const STEP_HOLD_MS = 1_800;
+const SCROLLBAR_HOLD_MS = 1_500;
+/** A wheel step a frame, so the clip shows the thumb travel rather than jump. */
+const SCROLL_STEPS = 30;
+const SCROLL_STEP_PX = 40;
+const SCROLL_STEP_MS = 33;
 /** Three, so the evidence shows the selected tab among inactive ones. */
 const CONSOLES = 3;
 
@@ -96,7 +109,7 @@ describe.runIf(SMOKE_ENABLED)("reduce borders live test", () => {
     await closeApp(current?.app);
   }, CLOSE_HOOK_TIMEOUT_MS);
 
-  async function launch(appearance: object): Promise<Page> {
+  async function launch(appearance: object, query = QUERY): Promise<Page> {
     const userDataDir = newProfile();
     seedSettings(userDataDir, { version: 1, appearance });
     running = await launchApp(
@@ -110,7 +123,7 @@ describe.runIf(SMOKE_ENABLED)("reduce borders live test", () => {
     await openConsoleOn(page, "lite");
     await expect.poll(() => editorTabs(page).count()).toBe(CONSOLES);
     await waitUntilReady(page);
-    await runStatement(page, QUERY);
+    await runStatement(page, query);
     await firstCell(page).waitFor();
     return page;
   }
@@ -167,6 +180,44 @@ describe.runIf(SMOKE_ENABLED)("reduce borders live test", () => {
       expect(await reduced(page)).toBe(false);
       expect((await bordersOf(resultStrip(page))).bottom).not.toBe(TRANSPARENT);
       await captureWindow(page, "04-high-contrast-keeps-borders");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "givenDefaultLook_whenReduceBordersTurnedOnInSettings_thenLinesGoAtOnce",
+    async () => {
+      const page = await launch({ theme: "dark" }, LONG_QUERY);
+      await page.keyboard.press("Escape");
+      await expect.poll(() => page.locator(".cm-tooltip-autocomplete").count()).toBe(0);
+      const clip = await recordClip(running!.app, page, "turn-on-reduce-borders");
+      await clip.moment("default", resultStrip(page));
+      await clip.pause(STEP_HOLD_MS);
+
+      await pressChord(page, ",");
+      const dialog = page.getByRole("dialog", { name: "Settings" });
+      const checkbox = dialog.getByRole("checkbox", { name: "Reduce borders" });
+      await checkbox.scrollIntoViewIfNeeded();
+      await clip.moment("settings", checkbox);
+      await clip.pause(STEP_HOLD_MS);
+      await checkbox.check();
+      await expect.poll(() => reduced(page)).toBe(true);
+      await clip.pause(STEP_HOLD_MS);
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await dialog.waitFor({ state: "detached" });
+
+      expect((await bordersOf(resultStrip(page))).bottom).toBe(TRANSPARENT);
+      await clip.moment("reduced", resultStrip(page));
+      await clip.pause(STEP_HOLD_MS);
+      const grid = page.getByRole("grid");
+      await grid.hover();
+      await clip.moment("scrollbar", grid);
+      for (let step = 0; step < SCROLL_STEPS; step += 1) {
+        await page.mouse.wheel(0, SCROLL_STEP_PX);
+        await page.waitForTimeout(SCROLL_STEP_MS);
+      }
+      await clip.pause(SCROLLBAR_HOLD_MS);
+      await clip.stop();
     },
     SCENARIO_TIMEOUT_MS,
   );
