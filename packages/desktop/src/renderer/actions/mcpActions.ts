@@ -58,6 +58,12 @@ export interface ApprovalAnswerArgs {
   readonly answer: ApprovalAnswer;
 }
 
+/** The note the user wrote for this request, sent with a denial or hand-off; nothing when blank. */
+function noteFor(approvalId: string): { readonly note: string } | Record<string, never> {
+  const note = useMcp.getState().notes[approvalId]?.trim() ?? "";
+  return note === "" ? {} : { note };
+}
+
 export interface AgentAccessArgs {
   readonly datasourceId: string;
   readonly access: AgentAccess;
@@ -136,7 +142,7 @@ async function handOff(approvalId: string): Promise<void> {
   useMcp.getState().setApproval(false);
   await openConsole(approval.datasourceId, approval.sql);
   await answered(
-    bridge().mcpControl({ action: "answer", approvalId, answer: "handOff" }),
+    bridge().mcpControl({ action: "answer", approvalId, answer: "handOff", ...noteFor(approvalId) }),
     "Could not answer the agent",
   );
 }
@@ -243,7 +249,15 @@ export const MCP_ACTIONS: readonly AnyAction[] = [
     run: (_context, args) => {
       if (args === undefined) return reviewApprovals();
       const { approvalId, answer } = args;
-      return answered(bridge().mcpControl({ action: "answer", approvalId, answer }), "Could not answer the agent");
+      return answered(
+        bridge().mcpControl({
+          action: "answer",
+          approvalId,
+          answer,
+          ...(answer === "deny" ? noteFor(approvalId) : {}),
+        }),
+        "Could not answer the agent",
+      );
     },
   }),
   defineAction<string | undefined>({

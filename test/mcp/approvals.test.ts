@@ -7,7 +7,12 @@ import {
   READ_ONLY_REASON,
   TRANSACTION_REASON,
 } from "@table-craft/desktop/mcp/access.js";
-import { createApprovals, type ApprovalRequest } from "@table-craft/desktop/mcp/approvals.js";
+import {
+  APPROVAL_REFUSALS,
+  createApprovals,
+  refusalText,
+  type ApprovalRequest,
+} from "@table-craft/desktop/mcp/approvals.js";
 
 const REQUEST: ApprovalRequest = {
   sessionId: "mcp-1",
@@ -94,7 +99,7 @@ describe("MCP approvals", () => {
     const outcome = approvals.request(REQUEST);
     timers.fire();
 
-    await expect(outcome).resolves.toBe("timedOut");
+    await expect(outcome).resolves.toEqual({ outcome: "timedOut", note: null });
     expect(approvals.pending()).toEqual([]);
   });
 
@@ -109,9 +114,9 @@ describe("MCP approvals", () => {
     const beforeClose = approvals.request(REQUEST);
     approvals.setWindows(false);
 
-    await expect(beforePause).resolves.toBe("paused");
-    await expect(whilePaused).resolves.toBe("paused");
-    await expect(beforeClose).resolves.toBe("noWindow");
+    await expect(beforePause).resolves.toEqual({ outcome: "paused", note: null });
+    await expect(whilePaused).resolves.toEqual({ outcome: "paused", note: null });
+    await expect(beforeClose).resolves.toEqual({ outcome: "noWindow", note: null });
   });
 
   it("givenAllowKind_whenSessionEnds_thenTheGrantGoesWithIt", async () => {
@@ -172,7 +177,7 @@ describe("MCP approvals", () => {
     const outcome = approvals.request(ddl);
     approvals.answer(approvals.pending()[0]?.id ?? "", "allowKind");
 
-    await expect(outcome).resolves.toBe("allowed");
+    await expect(outcome).resolves.toEqual({ outcome: "allowed", note: null });
     expect(approvals.allowedAlready(ddl)).toBe(false);
   });
 
@@ -187,7 +192,7 @@ describe("MCP approvals", () => {
     expect(view?.deadline).toBe(61_000);
     expect(approvals.answer(view?.id ?? "", "deny")).toBe(true);
     expect(approvals.answer(view?.id ?? "", "deny")).toBe(false);
-    await expect(outcome).resolves.toBe("denied");
+    await expect(outcome).resolves.toEqual({ outcome: "denied", note: null });
     expect(changes).toHaveLength(2);
   });
 
@@ -211,7 +216,7 @@ describe("MCP approvals", () => {
       expect(approvals.answer(id, answer)).toBe(false);
     expect(approvals.settleProposal("p2")).toBe(false);
     expect(approvals.settleProposal("p1")).toBe(true);
-    await expect(outcome).resolves.toBe("allowed");
+    await expect(outcome).resolves.toEqual({ outcome: "allowed", note: null });
     expect(approvals.allowedAlready(PROPOSAL_REQUEST)).toBe(false);
   });
 
@@ -222,8 +227,75 @@ describe("MCP approvals", () => {
     const outcome = approvals.request(PROPOSAL_REQUEST);
     approvals.answer(approvals.pending()[0]?.id ?? "", "deny");
 
-    await expect(outcome).resolves.toBe("denied");
+    await expect(outcome).resolves.toEqual({ outcome: "denied", note: null });
     expect(approvals.settleProposal("p1")).toBe(false);
+  });
+
+  it("givenNote_whenDeniedOrHandedOff_thenSettledWithTrimmedNote", async () => {
+    const approvals = createApprovals({ onChange: () => undefined, ...manualTimers() });
+    approvals.setWindows(true);
+
+    const denied = approvals.request(REQUEST);
+    approvals.answer("approval-1", "deny", "  Use the replica, not prod \n");
+    const handedOff = approvals.request(REQUEST);
+    approvals.answer("approval-2", "handOff", "I will run it");
+
+    await expect(denied).resolves.toEqual({ outcome: "denied", note: "Use the replica, not prod" });
+    await expect(handedOff).resolves.toEqual({ outcome: "handedOff", note: "I will run it" });
+  });
+
+  it("givenBlankNoteOrAllow_whenAnswered_thenNoNote", async () => {
+    const approvals = createApprovals({ onChange: () => undefined, ...manualTimers() });
+    approvals.setWindows(true);
+
+    const blank = approvals.request(REQUEST);
+    approvals.answer("approval-1", "deny", "   ");
+    const allowed = approvals.request(REQUEST);
+    approvals.answer("approval-2", "allowOnce", "ignored");
+
+    await expect(blank).resolves.toEqual({ outcome: "denied", note: null });
+    await expect(allowed).resolves.toEqual({ outcome: "allowed", note: null });
+  });
+
+  it("givenHeldRequest_whenTimeWouldRunOut_thenWaitsAndResumesWithTimeLeft", async () => {
+    let clock = 1_000;
+    const delays: number[] = [];
+    const cleared: unknown[] = [];
+    let pendingRun: (() => void) | null = null;
+    const approvals = createApprovals({
+      onChange: () => undefined,
+      now: () => clock,
+      setTimer: (run, ms) => {
+        delays.push(ms);
+        pendingRun = run;
+        return delays.length;
+      },
+      clearTimer: (timer) => cleared.push(timer),
+    });
+    approvals.setWindows(true);
+
+    const outcome = approvals.request(REQUEST);
+    clock += 20_000;
+    expect(approvals.hold("approval-1", true)).toBe(true);
+    expect(approvals.pending()[0]).toMatchObject({ held: true });
+    expect(cleared).toEqual([1]);
+    clock += 300_000;
+    expect(approvals.hold("approval-1", false)).toBe(true);
+
+    expect(delays).toEqual([60_000, 40_000]);
+    expect(approvals.pending()[0]).toMatchObject({ held: false, deadline: clock + 40_000 });
+    (pendingRun as (() => void) | null)?.();
+    await expect(outcome).resolves.toEqual({ outcome: "timedOut", note: null });
+    expect(approvals.hold("approval-1", true)).toBe(false);
+  });
+});
+
+describe("MCP refusal text", () => {
+  it("givenNote_whenRefused_thenQuotedOnItsOwnLine", () => {
+    expect(refusalText(APPROVAL_REFUSALS.denied, null)).toBe(APPROVAL_REFUSALS.denied);
+    expect(refusalText(APPROVAL_REFUSALS.denied, "Use the replica")).toBe(
+      'The user denied this statement in TableCraft.\nThe user said: "Use the replica"',
+    );
   });
 });
 

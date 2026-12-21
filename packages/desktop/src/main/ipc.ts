@@ -56,6 +56,7 @@ import { isVersion } from "@table-craft/desktop/version/compare.js";
 import {
   AGENT_ACCESS_LEVELS,
   APPROVAL_ANSWERS,
+  APPROVAL_NOTE_MAX,
   MCP_CLIENTS,
   type AgentPolicy,
   type McpClient,
@@ -182,7 +183,13 @@ const releaseNotesRequest = z
 const agentAccessRequest = z.strictObject({ datasourceId: z.string().min(1), access: z.enum(AGENT_ACCESS_LEVELS) });
 const rememberServerRequest = serverSeenSchema.extend({ datasourceId: z.string().min(1) });
 const mcpControlRequest = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("answer"), approvalId: z.string().min(1), answer: z.enum(APPROVAL_ANSWERS) }),
+  z.strictObject({
+    action: z.literal("answer"),
+    approvalId: z.string().min(1),
+    answer: z.enum(APPROVAL_ANSWERS),
+    note: z.string().max(APPROVAL_NOTE_MAX).optional(),
+  }),
+  z.strictObject({ action: z.literal("hold"), approvalId: z.string().min(1), held: z.boolean() }),
   z.strictObject({ action: z.literal("pause"), paused: z.boolean() }),
   z.strictObject({ action: z.literal("disconnect"), clientId: z.string().min(1) }),
   z.strictObject({ action: z.literal("cancel"), runId: z.string().min(1) }),

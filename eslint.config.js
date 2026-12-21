@@ -157,6 +157,7 @@ export default tseslint.config(
       "test/fixtures/**",
       "test/support/frozen-plugins/**",
       "packages/website/.astro/**",
+      ".agents/**",
     ],
   },
   js.configs.recommended,

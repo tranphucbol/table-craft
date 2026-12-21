@@ -20,6 +20,8 @@ Read a reference only when the step needs it:
   scenario with the harness
 - [references/manual-launch.md](references/manual-launch.md): launching the app by hand on a test
   database, and the packaged suite
+- [references/ui-evidence.md](references/ui-evidence.md): recording a flow as a clip and rendering
+  the subtitled evidence video and GIF a pull request shows
 
 ## 1. Pick the run
 
@@ -88,6 +90,10 @@ behaviour, against every database the plan touches, each with a PNG in `docs/evi
    is Linux evidence; say so in the row when the behaviour differs by platform.
 4. A bug the live test finds is fixed before the plan is marked done, with a regression test named
    in the row.
+5. When a behaviour is a chain of actions (type, then a countdown stops, then deny), stills cannot
+   show it: record it with `evidenceClipFor("NNN")` from `test/e2e/evidenceClip.ts` in the same run,
+   then render the subtitled video and GIF for the pull request with
+   `.agents/skills/local-testing/scripts/evidence_video.mjs`, as [references/ui-evidence.md](references/ui-evidence.md) says.
 
 Plans and evidence are git-ignored (decision 035); never commit them.
 

@@ -558,13 +558,18 @@ export function createTools(context: ToolContext): Tools {
           ? null
           : (context.datasources().find((ds) => ds.id === named || ds.name === named)?.id ?? null));
       const target = paged?.sql ?? targetOf(args);
-      const refused = (message: string, outcome: Exclude<ToolAnswer["outcome"], "ok" | "capped">): ToolAnswer => ({
+      const refused = (
+        message: string,
+        outcome: Exclude<ToolAnswer["outcome"], "ok" | "capped">,
+        note: string | null = null,
+      ): ToolAnswer => ({
         result: failed(message),
         outcome,
         datasourceId,
         target,
         rowCount: null,
         message,
+        ...(note === null ? {} : { note }),
       });
       try {
         const result = await run(name, args ?? {}, caller);
@@ -580,7 +585,7 @@ export function createTools(context: ToolContext): Tools {
         };
       } catch (cause) {
         if (cause instanceof ToolFailure)
-          return refused(cause.message, cause.outcome === "capped" ? "error" : cause.outcome);
+          return refused(cause.message, cause.outcome === "capped" ? "error" : cause.outcome, cause.note);
         if (cause instanceof EngineCallError)
           return refused(cause.hint === null ? cause.message : `${cause.message}\n${cause.hint}`, "error");
         if (cause instanceof z.ZodError) return refused(`Invalid arguments: ${z.prettifyError(cause)}`, "error");

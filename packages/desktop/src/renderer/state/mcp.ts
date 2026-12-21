@@ -20,25 +20,42 @@ export interface McpStore {
    * holds for every request until the app quits; what runs is always the statement as sent.
    */
   readonly approvalFormatted: boolean;
+  /** What the user is writing to the agent, by approval id; it outlives closing the dialog. */
+  readonly notes: Readonly<Record<string, string>>;
   readonly changed: (status: McpStatus) => void;
+  /** Keeps the draft; the request's wait stops while it has text and resumes once it is cleared. */
+  readonly setNote: (approvalId: string, note: string) => void;
   readonly setPopover: (open: boolean) => void;
   readonly setApproval: (open: boolean) => void;
   readonly setActivity: (open: boolean) => void;
   readonly setApprovalFormatted: (formatted: boolean) => void;
 }
 
-export const useMcp = create<McpStore>()((set) => ({
+const blank = (note: string | undefined) => (note?.trim() ?? "") === "";
+
+export const useMcp = create<McpStore>()((set, get) => ({
   status: stoppedStatus(DEFAULT_SETTINGS.mcp.port),
   popoverOpen: false,
   approvalOpen: false,
   activityOpen: false,
   approvalFormatted: true,
+  notes: {},
   changed: (status) =>
-    set((previous) => ({
-      status,
-      // Nothing left to answer, so the dialog does not sit empty over the window.
-      approvalOpen: previous.approvalOpen && status.approvals.length > 0,
-    })),
+    set((previous) => {
+      const waiting = new Set(status.approvals.map((approval) => approval.id));
+      return {
+        status,
+        // Nothing left to answer, so the dialog does not sit empty over the window.
+        approvalOpen: previous.approvalOpen && status.approvals.length > 0,
+        notes: Object.fromEntries(Object.entries(previous.notes).filter(([id]) => waiting.has(id))),
+      };
+    }),
+  setNote: (approvalId, note) => {
+    const held = !blank(note);
+    const changes = blank(get().notes[approvalId]) === held;
+    set((previous) => ({ notes: { ...previous.notes, [approvalId]: note } }));
+    if (changes) void bridge().mcpControl({ action: "hold", approvalId, held });
+  },
   setPopover: (popoverOpen) => set({ popoverOpen }),
   setApproval: (approvalOpen) => set({ approvalOpen }),
   setActivity: (activityOpen) => set({ activityOpen }),

@@ -377,6 +377,33 @@ describe("MCP over HTTP", () => {
     ]);
   });
 
+  it("givenUserWritesNote_whenHeldThenDenied_thenAgentActivityAndLogCarryIt", async () => {
+    const { port, statuses, records } = await bootedHost(KNOWN_CLIENTS, "ask");
+    const sessionId = await initialized(port);
+    const note = "Use the replica, not prod";
+
+    const called = rpc(
+      port,
+      {
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/call",
+        params: { name: "run_query", arguments: { datasource: "shop", sql: "UPDATE orders SET total = 0" } },
+      },
+      sessionId,
+    );
+    await expect.poll(() => statuses.at(-1)?.approvals.length).toBe(1);
+    const approvalId = statuses.at(-1)?.approvals[0]?.id ?? "";
+    host?.handle({ kind: MCP_CONTROL_MESSAGE, action: "hold", approvalId, held: true });
+    expect(statuses.at(-1)?.approvals[0]).toMatchObject({ id: approvalId, held: true });
+    host?.handle({ kind: MCP_CONTROL_MESSAGE, action: "answer", approvalId, answer: "deny", note });
+    const answer = JSON.stringify((await called).body);
+
+    expect(answer).toContain(JSON.stringify(`The user said: "${note}"`).slice(1, -1));
+    expect(statuses.at(-1)?.activity[0]).toMatchObject({ outcome: "denied", note });
+    expect(records.find((record) => record.msg === "approval answered")).toMatchObject({ outcome: "denied", note });
+  });
+
   it("givenPortTaken_whenListening_thenListenErrorNamesThePort", async () => {
     const blocker = createServer();
     await new Promise<void>((resolve) => blocker.listen(0, "127.0.0.1", resolve));

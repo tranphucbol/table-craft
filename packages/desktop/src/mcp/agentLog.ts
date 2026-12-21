@@ -22,7 +22,13 @@ export interface AgentLog {
   call(entry: Omit<McpActivityView, "id">): void;
   asked(id: string, request: ApprovalRequest): void;
   /** `id` is null when the request was refused without asking, as when agents are paused. */
-  answered(request: ApprovalRequest, outcome: ApprovalOutcome, waitedMs: number, id: string | null): void;
+  answered(
+    request: ApprovalRequest,
+    outcome: ApprovalOutcome,
+    waitedMs: number,
+    id: string | null,
+    note?: string | null,
+  ): void;
   disconnected(session: AgentSession, by: AgentLeave): void;
 }
 
@@ -78,7 +84,7 @@ export function createAgentLog(log: Logger): AgentLog {
         }),
       );
     },
-    answered(request, outcome, waitedMs, id) {
+    answered(request, outcome, waitedMs, id, note) {
       agent.info(
         APPROVAL_ANSWERED,
         present({
@@ -87,6 +93,7 @@ export function createAgentLog(log: Logger): AgentLog {
           datasourceId: request.datasourceId,
           outcome,
           waitedMs,
+          note,
         }),
       );
     },

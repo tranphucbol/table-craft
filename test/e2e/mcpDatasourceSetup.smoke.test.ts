@@ -4,10 +4,15 @@
  * An HTTP client in this process plays the agent against the built app:
  *
  *   TABLE_CRAFT_EVIDENCE_DIR=docs/evidence/171 bun run test:smoke:db:headless:postgres test/e2e/mcpDatasourceSetup.smoke.test.ts
+ *
+ * Plan 183's note to the agent when the user discards a proposal:
+ *
+ *   TABLE_CRAFT_EVIDENCE_DIR=docs/evidence/183 bun run test:smoke:headless test/e2e/mcpDatasourceSetup.smoke.test.ts -t givenProposal_whenUserDiscards
  */
 import type { Page } from "playwright-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { MYSQL_CONFIG, POSTGRES_CONFIG, WITHOUT_POSTGRES } from "../support/databases.js";
+import { evidenceClipFor } from "./evidenceClip.js";
 import { AgentClient, freePort, type ToolText } from "./mcpAgent.js";
 import {
   CLOSE_HOOK_TIMEOUT_MS,
@@ -34,6 +39,9 @@ import {
 } from "./harness.js";
 
 const captureWindow = evidenceFor("171");
+const captureNote = evidenceFor("183");
+const recordNote = evidenceClipFor("183");
+const DISCARD_NOTE = "Use the existing reporting connection";
 const writeEvidence = evidenceTextFor("171");
 
 const TOKEN_PATTERN = /Bearer (tc_[\w-]+)/;
@@ -168,16 +176,33 @@ describe.runIf(SMOKE_ENABLED)("agents propose data sources live test", () => {
       await request.waitFor({ timeout: LAUNCH_TIMEOUT_MS });
       await captureWindow(page, "09-no-allow-path");
 
+      const clip = await recordNote(running!.app, page, "discard-with-note");
+      await clip.moment("review", request.getByTestId("mcp-review-proposal"));
+      await clip.pause();
       await request.getByTestId("mcp-review-proposal").click();
       const dialog = dataSourcesDialog(page);
       const banner = dialog.getByTestId("proposal-banner");
       await banner.waitFor({ timeout: LAUNCH_TIMEOUT_MS });
+      await clip.moment("banner", banner.getByTestId("proposal-countdown"));
+      await clip.pause(1_500);
+      await clip.moment("typing", banner.getByTestId("mcp-approval-note"));
+      await clip.type(banner.getByTestId("mcp-approval-note"), DISCARD_NOTE);
+      await expect.poll(() => banner.getByTestId("proposal-countdown").textContent()).toBe("Waiting for you");
+      expect(await banner.getByTestId("proposal-discard").textContent()).toBe("Discard and send note");
+      await clip.moment("held", banner.getByTestId("proposal-countdown"));
+      await captureNote(page, "03-proposal-banner-note");
+      await clip.pause(1_500);
+      await clip.moment("discard", banner.getByTestId("proposal-discard"));
       await banner.getByTestId("proposal-discard").click();
       const discarded = await forged;
       expect(discarded.isError).toBe(true);
       expect(discarded.text).toContain("The user discarded the proposed data source.");
+      expect(discarded.text).toContain(`The user said: "${DISCARD_NOTE}"`);
       await banner.waitFor({ state: "detached" });
       await expect.poll(() => chip(page).getAttribute("data-tone")).not.toBe("waiting");
+      await clip.moment("discarded");
+      await clip.pause();
+      await clip.stop();
       await captureWindow(page, "06-discarded");
       expect(savedDatasources(userDataDir)).toEqual([]);
       await agent.close();

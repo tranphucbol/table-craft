@@ -23,7 +23,13 @@ export function createActivity(onChange: () => void, limit = MCP_ACTIVITY_LIMIT)
   return {
     add(entry) {
       next += 1;
-      const view = { ...entry, id: next, target: cut(entry.target), message: cut(entry.message) };
+      const view = {
+        ...entry,
+        id: next,
+        target: cut(entry.target),
+        message: cut(entry.message),
+        ...(entry.note === undefined ? {} : { note: cut(entry.note) ?? "" }),
+      };
       entries = [{ view, target: entry.target }, ...entries].slice(0, limit);
       views = entries.map((kept) => kept.view);
       onChange();

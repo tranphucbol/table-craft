@@ -24,6 +24,7 @@ const WRITE: McpApprovalView = {
   destructive: null,
   reason: null,
   deadline: NOW + 60_000,
+  held: false,
   allowable: true,
 };
 const SECOND = { ...WRITE, id: "approval-2" };

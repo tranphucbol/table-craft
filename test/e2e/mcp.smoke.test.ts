@@ -12,6 +12,10 @@
  * Plan 159's search_catalog runs on SQLite, MySQL and Redis:
  *
  *   TABLE_CRAFT_EVIDENCE_DIR=docs/evidence/159 bun run test:smoke:db:headless:redis test/e2e/mcp.smoke.test.ts -t search
+ *
+ * Plan 183's note to the agent with a denial, on SQLite (with mcpDatasourceSetup for proposals):
+ *
+ *   TABLE_CRAFT_EVIDENCE_DIR=docs/evidence/183 bun run test:smoke:headless test/e2e/mcp.smoke.test.ts -t givenAgentWantsToWrite
  */
 import type { ElectronApplication, Locator, Page } from "playwright-core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -19,6 +23,7 @@ import { ACTIVITY_TARGET_CHARS } from "@table-craft/desktop/mcp/activity.js";
 import mysql from "@table-craft/plugin-mysql";
 import { MYSQL_CONFIG, REDIS_CONFIG, TIDB_CONFIG, WITHOUT_REDIS } from "../support/databases.js";
 import { seededSqliteFile } from "../support/sqliteFixture.js";
+import { evidenceClipFor } from "./evidenceClip.js";
 import { AgentClient, freePort } from "./mcpAgent.js";
 import {
   answerSecretPrompt,
@@ -59,11 +64,14 @@ const captureWindow = evidenceFor("117");
 const captureAskReads = evidenceFor("120");
 const captureSearch = evidenceFor("159");
 const captureFormat = evidenceFor("162");
+const captureNote = evidenceFor("183");
+const recordNote = evidenceClipFor("183");
 const writeSearch = evidenceTextFor("159");
 
 const TOKEN_PATTERN = /Bearer (tc_[\w-]+)/;
 const RENAME_CUSTOMER = "UPDATE customers SET name = 'Ada King' WHERE id = 1";
 const RENAME_REASON = "The customer asked to be renamed";
+const DENY_NOTE = "Use the replica, not prod";
 const DENY_FOCUSED = "document.activeElement?.getAttribute('data-testid') === 'mcp-deny'";
 const KNOWN_CLIENTS = [
   { name: "Claude Code", allowed: true },
@@ -449,13 +457,48 @@ describe.runIf(SMOKE_ENABLED)("MCP server live test", () => {
       expect(answer.text).toContain("1 row affected");
       await expect.poll(() => chip(page).getAttribute("data-tone")).toBe("running");
 
+      const clip = await recordNote(running!.app, page, "deny-with-note");
       const again = agent.tool("run_query", { datasource: "shop", sql: RENAME_CUSTOMER });
       await expect.poll(() => chip(page).getAttribute("data-tone"), { timeout: LAUNCH_TIMEOUT_MS }).toBe("waiting");
+      await clip.moment("waiting", chip(page));
+      await clip.pause();
       await chip(page).click();
-      await approval(page).getByTestId("mcp-deny").click();
+      const noted = approval(page);
+      const note = noted.getByTestId("mcp-approval-note");
+      await note.waitFor({ timeout: LAUNCH_TIMEOUT_MS });
+      await clip.moment("opened", noted.getByTestId("mcp-approval-countdown"));
+      await clip.pause(1_500);
+      await clip.moment("typing", note);
+      await clip.type(note, DENY_NOTE);
+      await expect.poll(() => noted.getByTestId("mcp-approval-countdown").textContent()).toBe("Waiting for you");
+      expect(await noted.getByTestId("mcp-deny").textContent()).toBe("Deny and send note");
+      const fits = await note.evaluate((element) => {
+        const field = element as unknown as { scrollHeight: number; clientHeight: number };
+        return field.scrollHeight <= field.clientHeight;
+      });
+      expect(fits, "one line of note fits the field without a scrollbar").toBe(true);
+      await clip.moment("held", noted.getByTestId("mcp-approval-countdown"));
+      await captureNote(page, "01-approval-note-held");
+      await clip.pause(1_500);
+      await note.fill("");
+      await expect
+        .poll(() => noted.getByTestId("mcp-approval-countdown").textContent())
+        .toMatch(/Denied automatically in [01]:\d\d/);
+      expect(await noted.getByTestId("mcp-deny").textContent()).toBe("Deny");
+      await clip.moment("cleared", noted.getByTestId("mcp-approval-countdown"));
+      await captureNote(page, "02-approval-note-cleared");
+      await clip.pause(1_500);
+      await clip.moment("retyped", note);
+      await clip.type(note, DENY_NOTE);
+      await clip.pause();
+      await note.press("Enter");
       const denied = await again;
       expect(denied.isError).toBe(true);
       expect(denied.text).toMatch(/denied/i);
+      expect(denied.text).toContain(`The user said: "${DENY_NOTE}"`);
+      await clip.moment("denied", chip(page));
+      await clip.pause();
+      await clip.stop();
 
       const handed = agent.tool("run_query", { datasource: "shop", sql: "DELETE FROM orders WHERE id = 1" });
       await expect.poll(() => chip(page).getAttribute("data-tone"), { timeout: LAUNCH_TIMEOUT_MS }).toBe("waiting");
@@ -489,6 +532,8 @@ describe.runIf(SMOKE_ENABLED)("MCP server live test", () => {
       ).toEqual(["handedOff", "denied", "ok"]);
       await chooseOption(activity.getByTestId("mcp-activity-outcome"), "denied");
       await expect.poll(() => calls.count()).toBe(1);
+      expect(await calls.first().getByTestId("mcp-activity-note").textContent()).toContain(DENY_NOTE);
+      await captureNote(page, "04-activity-note");
       await chooseOption(activity.getByTestId("mcp-activity-outcome"), "");
       await captureWindow(page, "09-agent-activity");
     },
