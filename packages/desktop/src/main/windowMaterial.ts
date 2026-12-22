@@ -1,7 +1,9 @@
 import { release } from "node:os";
 import { app, nativeTheme, type BrowserWindow } from "electron";
+import type { BrowserWindowConstructorOptions } from "electron";
 import {
   drawsNativeMaterial,
+  materialOptions,
   nativeMaterial,
   TRANSPARENT_WINDOW,
   type NativeMaterial,
@@ -32,6 +34,11 @@ export interface WindowBacking {
   readonly background: string;
   /** Whether the OS draws a material, so the Windows caption band must go clear too. */
   readonly translucent: boolean;
+  /** What a new window is created with; `applyBacking` then brings it to `native`. */
+  readonly creation: Pick<
+    BrowserWindowConstructorOptions,
+    "backgroundColor" | "vibrancy" | "visualEffectState" | "backgroundMaterial"
+  >;
 }
 
 /** Resolves the material as the renderer does, with the OS's Reduce transparency from `nativeTheme`. */
@@ -43,10 +50,24 @@ export function windowBacking(theme: Theme, appearance: AppearanceSettings): Win
   });
   const native = nativeMaterial({ platform: process.platform, osRelease: release(), material });
   const translucent = drawsNativeMaterial(native);
+  // A macOS window is created clear (`materialOptions`) and stays clear: an opaque colour set later
+  // would not come off when a material comes back, so the renderer paints Solid's ground itself.
+  const background =
+    translucent || process.platform === MAC_PLATFORM
+      ? TRANSPARENT_WINDOW
+      : windowBackground(theme, appearance.windowStyle);
   return {
     native,
-    background: translucent ? TRANSPARENT_WINDOW : windowBackground(theme, appearance.windowStyle),
+    background,
     translucent,
+    creation: { backgroundColor: background, ...materialOptions(process.platform, native) },
+  };
+}
+
+function createdMaterial({ creation }: WindowBacking): NativeMaterial {
+  return {
+    vibrancy: (creation.vibrancy ?? null) as NativeMaterial["vibrancy"],
+    backgroundMaterial: (creation.backgroundMaterial ?? null) as NativeMaterial["backgroundMaterial"],
   };
 }
 
@@ -57,8 +78,9 @@ const applied = new WeakMap<BrowserWindow, NativeMaterial>();
 export function applyBacking(window: BrowserWindow, backing: WindowBacking): void {
   window.setBackgroundColor(backing.background);
   const { native } = backing;
-  const last = applied.get(window);
-  if (last?.vibrancy === native.vibrancy && last.backgroundMaterial === native.backgroundMaterial) return;
+  // A window first gets here straight from `creation`, which may differ: Solid drops its vibrancy now.
+  const last = applied.get(window) ?? createdMaterial(backing);
+  if (last.vibrancy === native.vibrancy && last.backgroundMaterial === native.backgroundMaterial) return;
   applied.set(window, native);
   if (process.platform === MAC_PLATFORM) window.setVibrancy(native.vibrancy);
   else if (native.backgroundMaterial !== null) window.setBackgroundMaterial(native.backgroundMaterial);
