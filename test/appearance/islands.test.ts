@@ -19,6 +19,9 @@ const ON_FRAME: readonly { readonly token: "ink" | "inkMuted"; readonly kind: Co
   { token: "inkMuted", kind: "text" },
 ];
 
+/** A user theme's muted text that reads on Dark's canvas but not on its panel, so no frame step is allowed. */
+const BARELY_READABLE_MUTED = "#888b91";
+
 function luminanceOrder(color: string, than: string): "lighter" | "darker" {
   return contrastRatio(color, "#000000") > contrastRatio(than, "#000000") ? "lighter" : "darker";
 }
@@ -95,8 +98,18 @@ describe("island frame", () => {
     expect(edged).toEqual([]);
   });
 
+  it("givenEveryBundledTheme_whenFrameDerived_thenFrameHoldsJetBrainsFloor", () => {
+    const failures = BUNDLED_THEME_IDS.filter((id) => {
+      const theme = BUNDLED_THEMES[id];
+      return contrastRatio(frameColors(theme).frame, theme.colors.canvas) < ISLAND_MIN_CONTRAST;
+    });
+
+    expect(failures).toEqual([]);
+  });
+
   it("givenFrameCappedForReadability_whenFrameDerived_thenIslandDrawsTheBorder", () => {
-    const theme = BUNDLED_THEMES["dracula-dark"];
+    const dark = BUILT_IN_THEMES.dark;
+    const theme = { ...dark, colors: { ...dark.colors, inkMuted: BARELY_READABLE_MUTED } };
     const { frame, islandEdge } = frameColors(theme);
 
     expect(contrastRatio(frame, theme.colors.canvas)).toBeLessThan(ISLAND_MIN_CONTRAST);
