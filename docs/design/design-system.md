@@ -30,6 +30,12 @@ raises any colour short of its contrast pair, and refuses to write a theme that 
 below or whose datasource tints sit closer than 0.08 OKLab apart or under 3:1 on `panel`. The
 output is committed, one module per theme with its `source` and `licence`; a test reruns the
 generator and expects the same bytes. `palettes/overrides.json` pins a token by hand and is empty.
+Decision 185 holds the ported themes to what Dark and Light already do rather than to the audit's
+floor: `canvas`, `panel` and `raised` (the palette's subtle surface) are respaced so each is at
+least 1.06 times the one below in contrast, `ink` aims at 10.8:1 and `inkMuted` is `ink` faded
+toward `canvas` to 6.7:1 on every surface, and `selection` is the palette's selection mixed 40 %
+toward the accent at `raised`'s luminance, so a selected row reads as the accent rather than as one
+more grey.
 
 A user theme's colours are `#rgb`, `#rrggbb` or `#rrggbbaa`; `colors` may hold any token below,
 with `syntax` and `datasource` partial objects. Main validates each file (at most 64 files of at
@@ -513,8 +519,8 @@ The frame is no theme token: `appearance/islands.ts` derives it from `panel`, st
 mixes toward white in a dark scheme and black in a light one, as JetBrains' frames are, until it
 holds 1.20:1 against `canvas` (JetBrains' floor), and `frameRaised` steps on until it stands out
 from the frame as much as `raised` does from `panel`. Neither steps past where `ink` and
-`inkMuted` stop meeting the theme's contrast level, so a ported palette whose muted text is
-already near AA keeps a frame closer to `panel`. Where that frame stays under 1.20:1, the gaps
+`inkMuted` stop meeting the theme's contrast level, so a user theme whose muted text is already
+near AA keeps a frame closer to `panel`; every bundled theme reaches 1.20:1. Where that frame stays under 1.20:1, the gaps
 alone no longer separate the islands, so `islandEdge` is the theme's `border` and each island
 draws the 1 px line Classic drew between its panes; elsewhere it is `canvas` and the edge vanishes
 into the island. Every bundled, ported and user theme gets a frame this way.

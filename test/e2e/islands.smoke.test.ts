@@ -46,10 +46,10 @@ const COMPACT_RADIUS = "8px";
 const ISLAND = "xpath=ancestor::div[contains(@class, 'rounded-island')][1]";
 const SAMPLE_QUERY = "SELECT 1 AS id, 'islands' AS style";
 const PORTED_THEME = "jetbrains-dark";
-/** Ported palettes whose frame stops short of 1.20:1 to keep their muted text readable. */
-const CAPPED_THEMES = [
-  { theme: "dracula-dark", evidence: "07-islands-capped-dark" },
-  { theme: "tokyonight-light", evidence: "08-islands-capped-light" },
+/** Ported palettes whose frame stopped short of 1.20:1 before their surfaces were respaced (decision 185). */
+const WEAK_FRAME_THEMES = [
+  { theme: "dracula-dark", evidence: "07-islands-weak-palette-dark" },
+  { theme: "tokyonight-light", evidence: "08-islands-weak-palette-light" },
 ] as const;
 const TINTED = "Tinted";
 const TINT_FRAME = ".border-ds-red";
@@ -254,16 +254,15 @@ describe.runIf(SMOKE_ENABLED)("islands live test", () => {
     SCENARIO_TIMEOUT_MS,
   );
 
-  for (const { theme, evidence } of CAPPED_THEMES) {
+  for (const { theme, evidence } of WEAK_FRAME_THEMES) {
     it(
-      `givenCappedFrame_${theme}_whenWindowOpens_thenIslandsDrawTheBorder`,
+      `givenWeakPalette_${theme}_whenWindowOpens_thenFrameAloneSetsIslandsApart`,
       async () => {
         const { page } = await launch({ theme });
         await fillWindow(page);
 
         const island = toolWindow(page, "Database").locator(ISLAND);
-        expect(await styleOf(island, "borderTopWidth")).toBe("1px");
-        expect(await styleOf(island, "borderTopColor")).toBe(await resolvedColor(page, "--tc-border"));
+        expect(await styleOf(island, "borderTopColor")).toBe(await resolvedColor(page, "--tc-canvas"));
         await captureWindow(page, evidence);
       },
       SCENARIO_TIMEOUT_MS,
