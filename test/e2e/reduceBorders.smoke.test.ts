@@ -24,6 +24,7 @@ import {
   seedSettings,
   setWindowSize,
   SMOKE_ENABLED,
+  toolWindow,
   waitUntilReady,
   type RunningApp,
 } from "./harness.js";
@@ -33,6 +34,8 @@ const recordClip = evidenceClipFor("reduce-borders");
 
 const REDUCE_BORDERS_ATTRIBUTE = "data-reduce-borders";
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
+/** Ported themes whose frame stops short of 1.20:1, so without the setting their islands draw `border`. */
+const WEAK_FRAME_THEMES = ["onedarkpro-dark", "dracula-dark", "tokyonight-light"] as const;
 const ISLAND = "xpath=ancestor::div[contains(@class, 'rounded-island')][1]";
 const QUERY = "SELECT * FROM type_probe ORDER BY id";
 /** Enough rows that the grid scrolls, so hovering it shows the scrollbar. */
@@ -47,6 +50,8 @@ const SCROLL_STEP_PX = 40;
 const SCROLL_STEP_MS = 33;
 /** Three, so the evidence shows the selected tab among inactive ones. */
 const CONSOLES = 3;
+/** The room the tab strips leave around each tab (`ui/reduced.ts`). */
+const TAB_ROOM_PX = 6;
 
 interface Borders {
   readonly top: string;
@@ -70,6 +75,19 @@ function bordersOf(locator: Locator): Promise<Borders> {
   return locator.evaluate((element: Styled) => {
     const style = element.ownerDocument.defaultView.getComputedStyle(element);
     return { top: style.borderTopColor, bottom: style.borderBottomColor, right: style.borderRightColor };
+  });
+}
+
+interface Box {
+  readonly top: number;
+  readonly left: number;
+  readonly height: number;
+}
+
+function boxOf(locator: Locator): Promise<Box> {
+  return locator.evaluate((element: { getBoundingClientRect(): Box }) => {
+    const { top, left, height } = element.getBoundingClientRect();
+    return { top, left, height };
   });
 }
 
@@ -153,6 +171,12 @@ describe.runIf(SMOKE_ENABLED)("reduce borders live test", () => {
       expect(cellLine).not.toBe(TRANSPARENT);
       expect((await bordersOf(editorStrip(page).locator(ISLAND))).top).toBe(TRANSPARENT);
       expect(await backgroundOf(resultTabs.last())).not.toBe(await backgroundOf(resultTabs.first()));
+      const strip = await boxOf(editorStrip(page));
+      const firstTab = await boxOf(editorStrip(page).getByRole("tab").first().locator("xpath=.."));
+      expect(firstTab.top - strip.top).toBe(TAB_ROOM_PX);
+      expect(firstTab.left - strip.left).toBe(TAB_ROOM_PX);
+      expect((await boxOf(toolWindow(page, "Database").locator("header"))).height).toBe(strip.height);
+      expect((await boxOf(resultStrip(page))).height).toBe(strip.height);
       await page.getByRole("treeitem", { name: "main" }).click();
       await captureWindow(page, "02-reduced-dark");
     },
@@ -168,6 +192,19 @@ describe.runIf(SMOKE_ENABLED)("reduce borders live test", () => {
       expect((await bordersOf(resultStrip(page))).bottom).toBe(TRANSPARENT);
       await page.getByRole("treeitem", { name: "main" }).click();
       await captureWindow(page, "03-reduced-light");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it.each(WEAK_FRAME_THEMES)(
+    "givenThemeWhoseFrameNeedsAnEdge_whenReduceBordersOn_thenIslandEdgeGoes (%s)",
+    async (theme) => {
+      const page = await launch({ theme });
+
+      expect(await reduced(page)).toBe(true);
+      expect((await bordersOf(editorStrip(page).locator(ISLAND))).top).toBe(TRANSPARENT);
+      await page.getByRole("treeitem", { name: "main" }).click();
+      await captureWindow(page, `05-reduced-${theme}`);
     },
     SCENARIO_TIMEOUT_MS,
   );

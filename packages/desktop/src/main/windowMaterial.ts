@@ -1,5 +1,5 @@
 import { release } from "node:os";
-import { nativeTheme, type BrowserWindow } from "electron";
+import { app, nativeTheme, type BrowserWindow } from "electron";
 import {
   drawsNativeMaterial,
   nativeMaterial,
@@ -10,6 +10,20 @@ import { resolveMaterial, windowBackground, type Theme } from "@table-craft/desk
 import type { AppearanceSettings } from "@table-craft/desktop/settings/settings.js";
 
 const MAC_PLATFORM = "darwin";
+const WINDOWS_PLATFORM = "win32";
+const DISABLE_PARTIAL_SWAP = "ui-disable-partial-swap";
+
+/**
+ * Where the OS draws a material the window is transparent, and Chromium's partial swap then blends
+ * a repaint over the previous frame instead of replacing it: text that changed in the translucent
+ * frame, such as the title, kept a faded copy of the old text (seen on macOS with Electron 43). A
+ * full swap per frame clears it. Called before the app is ready, since Chromium reads it at launch.
+ */
+export function keepTranslucentRepaintsClean(): void {
+  if (process.platform === MAC_PLATFORM || process.platform === WINDOWS_PLATFORM) {
+    app.commandLine.appendSwitch(DISABLE_PARTIAL_SWAP);
+  }
+}
 
 /** What the OS draws behind a window (decision 184), and the colour the window paints over it. */
 export interface WindowBacking {

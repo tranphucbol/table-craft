@@ -26,11 +26,11 @@ const GUTTER_AXIS_CLASS = {
  * reduced band is important because each state's line colour is more specific than the variant.
  */
 const PAINT_CLASS =
-  "relative z-10 shrink-0 bg-line outline-none focus-visible:bg-accent data-[separator=active]:bg-accent data-[separator=hover]:bg-ink-muted reduced:bg-panel! reduced:after:rounded-full reduced:after:bg-ink-muted reduced:data-[separator=hover]:after:bg-ink reduced:data-[separator=active]:after:bg-accent reduced:focus-visible:after:bg-accent";
+  "relative z-10 shrink-0 bg-line outline-none focus-visible:bg-accent data-[separator=active]:bg-accent pointer-in:data-[separator=hover]:bg-ink-muted reduced:bg-panel! reduced:after:rounded-full reduced:after:bg-ink-muted reduced:pointer-in:data-[separator=hover]:after:bg-ink reduced:data-[separator=active]:after:bg-accent reduced:focus-visible:after:bg-accent";
 
 /** Between islands the handle is the frame itself, marked only while it is under the pointer or focused (decision 141). */
 const GUTTER_PAINT_CLASS =
-  "relative z-10 shrink-0 outline-none after:rounded-full data-[separator=hover]:after:bg-ink-muted data-[separator=active]:after:bg-accent focus-visible:after:bg-accent";
+  "relative z-10 shrink-0 outline-none after:rounded-full pointer-in:data-[separator=hover]:after:bg-ink-muted data-[separator=active]:after:bg-accent focus-visible:after:bg-accent";
 
 export interface HandleProps {
   /** `horizontal` for a boundary dragged up and down, `vertical` for one dragged left and right. */

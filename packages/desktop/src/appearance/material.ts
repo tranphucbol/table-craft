@@ -27,7 +27,7 @@ export interface MaterialTokens {
   /** Opacity of Find Action over the window behind it. */
   readonly paletteAlpha: number;
   readonly paletteBlurPx: number;
-  /** Text on the frame reads in `ink`: a bright desktop behind a 62 % frame washes `inkMuted` out. */
+  /** Text on the frame reads in `ink`: a bright desktop behind a 55 % frame washes `inkMuted` out. */
   readonly frameFullInk: boolean;
 }
 
@@ -72,10 +72,10 @@ const SUBTLE: Readonly<Record<ColorScheme, MaterialTokens>> = {
 
 const STRONG: MaterialTokens = {
   material: "strong",
-  frameAlpha: 0.62,
-  menuAlpha: 0.8,
+  frameAlpha: 0.55,
+  menuAlpha: 0.75,
   menuBlurPx: MENU_BLUR_PX,
-  paletteAlpha: 0.7,
+  paletteAlpha: 0.65,
   paletteBlurPx: PALETTE_BLUR_PX,
   frameFullInk: true,
 };

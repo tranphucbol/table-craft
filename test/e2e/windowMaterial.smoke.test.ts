@@ -36,6 +36,9 @@ const MENU_BLUR = "blur(12px)";
 const PALETTE_BLUR = "blur(16px)";
 const NO_BACKDROP = "none";
 const QUERY = "SELECT * FROM type_probe ORDER BY id";
+/** Short enough that the expanded SQLite tree overflows the Database pane. */
+const SHORT_WINDOW = { width: 1200, height: 420 };
+const TREE_SCROLL_PX = 48;
 
 /** The few DOM members the evaluation touches; the e2e program is compiled without the DOM lib. */
 interface Styled {
@@ -113,6 +116,57 @@ describe.runIf(SMOKE_ENABLED)("window material live test", () => {
       const palette = await openFindAction(page);
       expect(await backdropOf(palette)).toContain(PALETTE_BLUR);
       await captureWindow(page, "06-strong-find-action");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "givenDefaultMaterial_whenPopoverOpens_thenItBlursLikeAMenu",
+    async () => {
+      const page = await launch({ theme: "dark" });
+
+      await page.getByTestId("notification-bell").click();
+      const popover = page.getByTestId("notices-popover");
+      await popover.waitFor();
+      expect(await backdropOf(popover)).toContain(MENU_BLUR);
+      await captureWindow(page, "09-strong-popover");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "givenDefaultMaterial_whenTreeScrolls_thenDatabaseToolbarStaysFrostedOverTheRows",
+    async () => {
+      const page = await launch({ theme: "dark" });
+
+      const toolbar = page.getByRole("toolbar", { name: "Database toolbar", exact: true });
+      await toolbar.waitFor();
+      expect(await backdropOf(toolbar)).toContain(MENU_BLUR);
+      if (running !== null) await setWindowSize(running.app, SHORT_WINDOW);
+      await page.getByRole("treeitem", { name: "main" }).click();
+      await page.keyboard.press("ArrowRight");
+      await page.getByRole("treeitem", { name: /^tables/ }).click();
+      await page.keyboard.press("ArrowRight");
+      await page.getByRole("treeitem", { name: "customers" }).click();
+      await page.keyboard.press("ArrowRight");
+      await page
+        .getByRole("treeitem", { name: /^columns/ })
+        .first()
+        .waitFor();
+      const scrolled = await toolbar.evaluate(
+        (element: { parentElement: { scrollTop: number } | null }, px: number) => {
+          const scroller = element.parentElement;
+          if (scroller === null) return 0;
+          scroller.scrollTop = px;
+          return scroller.scrollTop;
+        },
+        TREE_SCROLL_PX,
+      );
+      expect(scrolled).toBeGreaterThan(0);
+      const box = await toolbar.boundingBox();
+      const tree = await page.getByTestId("database-tree-scroll").boundingBox();
+      expect(tree?.y ?? 0).toBeLessThan((box?.y ?? 0) + (box?.height ?? 0));
+      await captureWindow(page, "10-frosted-database-toolbar");
     },
     SCENARIO_TIMEOUT_MS,
   );

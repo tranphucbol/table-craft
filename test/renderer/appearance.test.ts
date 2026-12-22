@@ -166,11 +166,11 @@ describe("window material", () => {
 
     expect(variables).toMatchObject({
       "--tc-window-fill": "transparent",
-      "--tc-frame-fill": `${frameColors(theme).frame}9e`,
+      "--tc-frame-fill": `${frameColors(theme).frame}8c`,
       "--tc-frame-ink-muted": theme.colors.ink,
-      "--tc-menu-fill": `${theme.colors.raised}cc`,
+      "--tc-menu-fill": `${theme.colors.raised}bf`,
       "--tc-menu-backdrop": "blur(12px) saturate(90%)",
-      "--tc-palette-fill": `${theme.colors.panel}b3`,
+      "--tc-palette-fill": `${theme.colors.panel}a6`,
       "--tc-palette-backdrop": "blur(16px) saturate(90%)",
     });
   });
@@ -266,8 +266,8 @@ describe("island variables", () => {
       const appearance = appearanceOf(withWindowStyle("islands", density, true), BUILT_IN_THEMES.dark, NO_PREFERENCE);
       const variables = appearanceVariables(appearance);
 
-      expect(variables["--tc-island-gap"]).toBe("2px");
-      expect(variables["--tc-stripe-width"]).toBe(`${String(appearance.density.tabHeightPx + 2)}px`);
+      expect(variables["--tc-island-gap"]).toBe("3px");
+      expect(variables["--tc-stripe-width"]).toBe(`${String(appearance.density.tabHeightPx + 3)}px`);
     }
   });
 

@@ -3,6 +3,10 @@
 /* Reduce borders (decision 183): `apply.ts` sets the attribute on the root while the setting is on. */
 @custom-variant reduced (&:where([data-reduce-borders] *));
 
+/* `react-resizable-panels` 4.14 keeps a handle's `hover` state when the pointer leaves the window
+   from its hit area, so a hover mark also needs the pointer to be in the window. */
+@custom-variant pointer-in (&:where(:root:hover *));
+
 /* With Reduce borders an island's bars step off its canvas instead of drawing a line under them, half
    way to the frame so the island still stands out from the frame, and every line left inside an
    island draws in one softer tone (decision 183). Declared here so it resolves against the root's
@@ -239,6 +243,13 @@
 
 /* Window material (decision 184): what shows behind a menu or Find Action is blurred, never sharp. */
 @utility backdrop-menu {
+  backdrop-filter: var(--tc-menu-backdrop);
+}
+
+/* A bar rows scroll beneath, such as the Database toolbar: the pane's own fill at a menu's opacity,
+   so it reads as the pane and still shows what passes under it, blurred. */
+@utility frosted-bar {
+  background-color: color-mix(in srgb, var(--tc-panel) var(--tc-menu-opacity), transparent);
   backdrop-filter: var(--tc-menu-backdrop);
 }
 

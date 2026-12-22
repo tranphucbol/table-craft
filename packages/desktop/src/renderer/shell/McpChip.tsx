@@ -33,8 +33,10 @@ import type {
 const TONE_CLASSES: Readonly<Record<McpChipTone, string>> = {
   off: "text-ink-muted hover:bg-hover",
   running: "text-ink hover:bg-hover",
-  waiting: "border border-warning text-warning hover:bg-hover",
-  failed: "border border-danger text-danger hover:bg-hover",
+  waiting:
+    "border border-warning text-warning hover:bg-hover reduced:border-transparent reduced:bg-warning/15 reduced:hover:bg-warning/25",
+  failed:
+    "border border-danger text-danger hover:bg-hover reduced:border-transparent reduced:bg-danger/15 reduced:hover:bg-danger/25",
 };
 
 const DOT_CLASSES: Readonly<Record<McpChipTone, string>> = {
@@ -198,7 +200,7 @@ export function McpStatusChip() {
         title={view.tooltip}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={cn("flex h-full items-center gap-1 rounded px-1 whitespace-nowrap", TONE_CLASSES[view.tone])}
+        className={cn("flex items-center gap-1 h-4.5 rounded-md px-1.5 whitespace-nowrap", TONE_CLASSES[view.tone])}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => invoke(status.approvals.length > 0 && !open ? MCP_ACTION_IDS.approvals : MCP_ACTION_IDS.show)}
       >

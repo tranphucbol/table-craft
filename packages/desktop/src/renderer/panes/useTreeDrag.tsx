@@ -94,7 +94,9 @@ export function useTreeDrag({ rows, tree, scrollRef, rowHeightPx }: TreeDragInpu
     const scroller = scrollRef.current;
     if (scroller === null) return;
     const rect = scroller.getBoundingClientRect();
-    if (event.clientY < rect.top + rowHeightPx) scroller.scrollTop -= rowHeightPx;
+    // A sticky bar at the top covers that much of the scroller; its scroll padding says how much.
+    const coveredPx = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+    if (event.clientY < rect.top + coveredPx + rowHeightPx) scroller.scrollTop -= rowHeightPx;
     else if (event.clientY > rect.bottom - rowHeightPx) scroller.scrollTop += rowHeightPx;
   }
 

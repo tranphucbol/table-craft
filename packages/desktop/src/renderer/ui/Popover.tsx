@@ -5,6 +5,13 @@ import { SURFACE_MOTION } from "@table-craft/desktop/renderer/ui/motion.js";
 
 const SIDE_OFFSET_PX = 4;
 
+export type PopoverSurface = "menu" | "solid";
+
+const SURFACE_FILL: Readonly<Record<PopoverSurface, string>> = {
+  menu: "bg-menu backdrop-menu",
+  solid: "bg-raised",
+};
+
 /** Where a popover hangs from, in viewport coordinates: a tree row, or the caret. */
 export interface PopoverAnchor {
   readonly left: number;
@@ -25,6 +32,7 @@ export function Popover({
   onOutside,
   focusSelf,
   side = "bottom",
+  surface = "menu",
   children,
 }: {
   readonly anchor: PopoverAnchor;
@@ -40,6 +48,11 @@ export function Popover({
   readonly focusSelf?: boolean;
   /** Where it hangs from the anchor; a stripe button at the window edge opens to its inner side. */
   readonly side?: "bottom" | "left" | "right";
+  /**
+   * `menu` takes the menus' Window material (decision 184); `solid` is for what is read or edited
+   * like an island, such as Quick Documentation and a cell's date picker.
+   */
+  readonly surface?: PopoverSurface;
   readonly children: ReactNode;
 }) {
   // The anchor is no trigger Radix could hand focus back to, so focus returns where it was.
@@ -79,7 +92,8 @@ export function Popover({
             if (returnTo instanceof HTMLElement) returnTo.focus();
           }}
           className={cn(
-            "z-50 flex max-h-popover-height w-max max-w-popover flex-col overflow-hidden rounded-popover border border-line bg-raised surface-raised text-ui text-ink shadow-popover outline-none",
+            "z-50 flex max-h-popover-height w-max max-w-popover flex-col overflow-hidden rounded-popover border border-line surface-raised text-ui text-ink shadow-popover outline-none",
+            SURFACE_FILL[surface],
             SURFACE_MOTION,
           )}
         >
