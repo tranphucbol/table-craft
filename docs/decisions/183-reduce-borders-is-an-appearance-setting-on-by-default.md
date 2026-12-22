@@ -35,7 +35,7 @@ it:
   shape inset from the pane's sides;
 - the result grid header takes the row colour; the grid keeps every line (toolbar, header, column,
   row-number gutter and last row), since a dense table reads by them;
-- the AI badge becomes a tinted chip with no outline.
+- the AI badge, and the MCP chip while it waits or has failed, become tinted chips with no outline.
 
 The data source tint frame, focus rings, alert and banner edges, and the Striped rows setting are
 untouched.
