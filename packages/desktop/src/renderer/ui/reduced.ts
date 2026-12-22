@@ -9,14 +9,15 @@
 export const REDUCED_TAB =
   "reduced:relative reduced:rounded-md reduced:border-0 reduced:after:absolute reduced:after:top-1/2 reduced:after:-right-0.5 reduced:after:translate-x-1/2 reduced:after:h-4 reduced:after:w-px reduced:after:-translate-y-1/2 reduced:after:bg-line reduced:last:after:hidden reduced:data-active:after:hidden reduced:hover:after:hidden reduced:[&:has(+[data-active])]:after:hidden reduced:[&:has(+:hover)]:after:hidden";
 
-/** The editor tab strip with Reduce borders on: room around each tab's fill, as JetBrains Islands leaves it. */
-export const REDUCED_TAB_STRIP = "reduced:gap-1 reduced:py-1";
+/** The editor tab strip with Reduce borders on: 6 px around each tab's fill on every side, as JetBrains Islands
+ * leaves it. The strip grows to `--tc-tab-strip-height` to make that room, and the tool window headers with it. */
+export const REDUCED_TAB_STRIP = "reduced:h-(--tc-tab-strip-height) reduced:gap-1 reduced:p-1.5";
 
-/** An editor tab inside `REDUCED_TAB_STRIP`, shortened by its padding so the strip keeps its height. */
-export const REDUCED_TAB_HEIGHT = "reduced:h-[calc(var(--spacing-tab)-var(--spacing)*2)]";
+/** An editor tab inside `REDUCED_TAB_STRIP`, as tall as the strip leaves inside its padding. */
+export const REDUCED_TAB_HEIGHT = "reduced:h-full";
 
 /** A row-high tab strip, such as the result tabs, grown to the editor strip's height so its tabs match the editor tabs. */
-export const REDUCED_ROW_TAB_STRIP = "reduced:h-tab reduced:gap-1 reduced:py-1";
+export const REDUCED_ROW_TAB_STRIP = "reduced:h-(--tc-tab-strip-height) reduced:gap-1 reduced:p-1.5";
 
 /**
  * The selected tab, as JetBrains Islands draws it: the selection tint inside a rounded accent outline,

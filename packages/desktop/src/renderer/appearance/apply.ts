@@ -13,6 +13,8 @@ import {
 const TRANSPARENT = "transparent";
 /** Reduce borders (decision 183): the gap between islands, and beside a stripe button. */
 const REDUCED_ISLAND_GAP_PX = 3;
+/** Reduce borders: the tab strips grow this much past the tab height to leave room around each tab. */
+const REDUCED_TAB_STRIP_GROWTH_PX = 4;
 
 /** Below 100 % the backdrop's colour would tint the surface; a little desaturation keeps it the theme's. */
 const BACKDROP_SATURATE = "90%";
@@ -34,6 +36,7 @@ export function appearanceVariables(appearance: Appearance): Readonly<Record<str
   const dangerShades = fillShades(colors.danger, colors.accentInk);
   const islands = windowStyle === "islands";
   const islandGapPx = islands && appearance.reduceBorders ? REDUCED_ISLAND_GAP_PX : density.islandGapPx;
+  const tabStripPx = density.tabHeightPx + (appearance.reduceBorders ? REDUCED_TAB_STRIP_GROWTH_PX : 0);
   return {
     "--tc-canvas": colors.canvas,
     "--tc-frame": frame.frame,
@@ -86,6 +89,7 @@ export function appearanceVariables(appearance: Appearance): Readonly<Record<str
     "--tc-console-height": `${density.consoleHeightPx}px`,
     "--tc-stripe-width": `${islands ? density.tabHeightPx + islandGapPx : density.stripeWidthPx}px`,
     "--tc-tab-height": `${density.tabHeightPx}px`,
+    "--tc-tab-strip-height": `${tabStripPx}px`,
     "--tc-title-bar-height": `${density.titleBarHeightPx}px`,
     "--tc-traffic-light-inset": `${TRAFFIC_LIGHT_INSET_PX}px`,
     "--tc-status-bar-height": `${density.statusBarHeightPx}px`,
@@ -112,7 +116,7 @@ export function appearanceVariables(appearance: Appearance): Readonly<Record<str
     "--tc-popover-shadow": elevation.popover,
     "--tc-dialog-shadow": elevation.dialog,
     "--tc-pane-inset": `${islands ? density.islandRadiusPx : density.gapPx}px`,
-    "--tc-tool-header-height": `${islands ? density.tabHeightPx : density.rowHeightPx}px`,
+    "--tc-tool-header-height": `${islands ? tabStripPx : density.rowHeightPx}px`,
     "--tc-motion-fast": `${motion.fastMs}ms`,
     "--tc-motion-base": `${motion.baseMs}ms`,
     "--tc-motion-slow": `${motion.slowMs}ms`,

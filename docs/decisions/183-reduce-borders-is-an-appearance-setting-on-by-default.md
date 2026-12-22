@@ -18,9 +18,9 @@ it:
 - tab strips (editor and results) trade their full-height dividers for short centred ones, hidden
   beside the selected and hovered tab, and lose their edge-to-edge underline, and the result
   strip its bottom line; the editor strip keeps its line above the console toolbar. Every
-  tab becomes a rounded shape with no border, padded by its strip (`ui/reduced.ts`; 4 px above and
-  below in both, the result strip growing to the editor strip's height so its tabs match the
-  editor tabs; a border inset would flatten the
+  tab becomes a rounded shape with no border, padded by its strip (`ui/reduced.ts`; 6 px on every side
+  and 4 px between tabs, both strips growing 4 px past the tab height so the tabs keep their
+  size and the result tabs match the editor tabs; a border inset would flatten the
   corners of a fill clipped inside it), and the selected one
   fills with `selection` inside a rounded `accent` outline, as JetBrains Islands draws it. A tab a data source colour tints keeps its underline, its only active mark;
 - console and table editor toolbars lose their bottom line; their short group dividers stay;
