@@ -2,21 +2,21 @@
 
 /**
  * A tab with Reduce borders on (decision 183): no border, so its rounded fill keeps round corners, and
- * a short divider centred on its right edge. The strip pads it from its edges (`REDUCED_TAB_STRIP`,
+ * a short divider centred in the gap after it. The strip pads it from its edges (`REDUCED_TAB_STRIP`,
  * `REDUCED_ROW_TAB_STRIP`). The divider hides beside the selected tab (`data-active`) and a hovered
  * one, whose fill already parts them, and after the last tab.
  */
 export const REDUCED_TAB =
-  "reduced:relative reduced:rounded-md reduced:border-0 reduced:after:absolute reduced:after:top-1/2 reduced:after:right-0 reduced:after:h-4 reduced:after:w-px reduced:after:-translate-y-1/2 reduced:after:bg-line reduced:last:after:hidden reduced:data-active:after:hidden reduced:hover:after:hidden reduced:[&:has(+[data-active])]:after:hidden reduced:[&:has(+:hover)]:after:hidden";
+  "reduced:relative reduced:rounded-md reduced:border-0 reduced:after:absolute reduced:after:top-1/2 reduced:after:-right-0.5 reduced:after:translate-x-1/2 reduced:after:h-4 reduced:after:w-px reduced:after:-translate-y-1/2 reduced:after:bg-line reduced:last:after:hidden reduced:data-active:after:hidden reduced:hover:after:hidden reduced:[&:has(+[data-active])]:after:hidden reduced:[&:has(+:hover)]:after:hidden";
 
-/** The editor tab strip with Reduce borders on: room above and below each tab's fill, as JetBrains Islands leaves it. */
-export const REDUCED_TAB_STRIP = "reduced:py-1";
+/** The editor tab strip with Reduce borders on: room around each tab's fill, as JetBrains Islands leaves it. */
+export const REDUCED_TAB_STRIP = "reduced:gap-1 reduced:py-1";
 
 /** An editor tab inside `REDUCED_TAB_STRIP`, shortened by its padding so the strip keeps its height. */
 export const REDUCED_TAB_HEIGHT = "reduced:h-[calc(var(--spacing-tab)-var(--spacing)*2)]";
 
 /** A row-high tab strip, such as the result tabs, grown to the editor strip's height so its tabs match the editor tabs. */
-export const REDUCED_ROW_TAB_STRIP = "reduced:h-tab reduced:py-1";
+export const REDUCED_ROW_TAB_STRIP = "reduced:h-tab reduced:gap-1 reduced:py-1";
 
 /**
  * The selected tab, as JetBrains Islands draws it: the selection tint inside a rounded accent outline,
