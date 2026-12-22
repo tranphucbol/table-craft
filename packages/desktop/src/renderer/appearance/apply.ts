@@ -12,7 +12,7 @@ import {
 
 const TRANSPARENT = "transparent";
 /** Reduce borders (decision 183): the gap between islands, and beside a stripe button. */
-const REDUCED_ISLAND_GAP_PX = 2;
+const REDUCED_ISLAND_GAP_PX = 3;
 
 /** Below 100 % the backdrop's colour would tint the surface; a little desaturation keeps it the theme's. */
 const BACKDROP_SATURATE = "90%";

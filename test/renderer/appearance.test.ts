@@ -266,8 +266,8 @@ describe("island variables", () => {
       const appearance = appearanceOf(withWindowStyle("islands", density, true), BUILT_IN_THEMES.dark, NO_PREFERENCE);
       const variables = appearanceVariables(appearance);
 
-      expect(variables["--tc-island-gap"]).toBe("2px");
-      expect(variables["--tc-stripe-width"]).toBe(`${String(appearance.density.tabHeightPx + 2)}px`);
+      expect(variables["--tc-island-gap"]).toBe("3px");
+      expect(variables["--tc-stripe-width"]).toBe(`${String(appearance.density.tabHeightPx + 3)}px`);
     }
   });
 

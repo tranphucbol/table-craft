@@ -29,7 +29,7 @@ export type StripeEntry = StripeButton | StripeAction | StripeComponent;
  * The frame's hover tone is too close to the frame to say which tool window is open, so an open one
  * is drawn as a small island, edge included where the theme's islands need one (decision 141).
  */
-export const OPEN_ON_FRAME = "bg-canvas text-ink ring-1 ring-island-edge ring-inset";
+export const OPEN_ON_FRAME = "bg-canvas text-ink ring-1 ring-island-edge ring-inset reduced:ring-transparent";
 
 /** On the frame a stripe button rounds like the islands beside it, so the open one reads as one of them. */
 export function buttonShape(islands: boolean): string {

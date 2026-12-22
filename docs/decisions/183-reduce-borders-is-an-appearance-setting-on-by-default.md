@@ -19,17 +19,18 @@ it:
   beside the selected and hovered tab, and lose their edge-to-edge underline, and the result
   strip its bottom line; the editor strip keeps its line above the console toolbar. Every
   tab becomes a rounded shape with no border, padded by its strip (`ui/reduced.ts`; 4 px above and
-  below in the editor strip, 2 px in the row-high result strip; a border inset would flatten the
+  below in both, the result strip growing to the editor strip's height so its tabs match the
+  editor tabs; a border inset would flatten the
   corners of a fill clipped inside it), and the selected one
   fills with `selection` inside a rounded `accent` outline, as JetBrains Islands draws it. A tab a data source colour tints keeps its underline, its only active mark;
 - console and table editor toolbars lose their bottom line; their short group dividers stay;
 - in islands, the gap between islands, and beside the stripe buttons, drops from the density's
-  island gap to 2 px, so the islands sit closer together and to the window edge;
+  island gap to 3 px, so the islands sit closer together and to the window edge;
 - an inner resize handle becomes a 6 px band of the chrome tone with a short grip centred in it,
   `ink` on hover and `accent` on focus and drag;
-- an island's edge goes transparent in every theme, including the ported ones whose frame stops
+- an island's edge, and the ring of the open stripe button, go transparent in every theme, including the ported ones whose frame stops
   short of 1.20:1 and draw the edge in `border` without the setting: the frame's tone step and the
-  2 px gap separate the islands, as they do in JetBrains' own Islands themes;
+  3 px gap separate the islands, as they do in JetBrains' own Islands themes;
 - tree rows in the Database and Services tool windows draw their hover and selection as a rounded
   shape inset from the pane's sides;
 - the result grid header takes the row colour; the grid keeps every line (toolbar, header, column,

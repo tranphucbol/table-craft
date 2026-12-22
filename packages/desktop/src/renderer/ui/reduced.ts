@@ -15,8 +15,8 @@ export const REDUCED_TAB_STRIP = "reduced:py-1";
 /** An editor tab inside `REDUCED_TAB_STRIP`, shortened by its padding so the strip keeps its height. */
 export const REDUCED_TAB_HEIGHT = "reduced:h-[calc(var(--spacing-tab)-var(--spacing)*2)]";
 
-/** A row-high tab strip, such as the result tabs, where four pixels would leave too little fill. */
-export const REDUCED_ROW_TAB_STRIP = "reduced:py-0.5";
+/** A row-high tab strip, such as the result tabs, grown to the editor strip's height so its tabs match the editor tabs. */
+export const REDUCED_ROW_TAB_STRIP = "reduced:h-tab reduced:py-1";
 
 /**
  * The selected tab, as JetBrains Islands draws it: the selection tint inside a rounded accent outline,
