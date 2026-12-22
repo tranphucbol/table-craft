@@ -29,4 +29,4 @@ export const CORNER_ISLAND_INSET = "pl-1 pr-[calc(var(--tc-pane-inset)-var(--spa
  * It clips its content to its corners, so focus outlines inside it draw inward or the edge would cut them.
  */
 export const ISLAND_SURFACE =
-  "h-full min-h-0 overflow-hidden rounded-island border border-island-edge bg-canvas [--tc-panel:var(--tc-canvas)] reduced:[--tc-panel:var(--tc-chrome)] reduced:[--tc-border:var(--tc-border-soft)] reduced:border-(--tc-island-edge-reduced) reduced:bg-clip-padding [&_:focus-visible]:-outline-offset-2";
+  "h-full min-h-0 overflow-hidden rounded-island border border-island-edge bg-canvas [--tc-panel:var(--tc-canvas)] reduced:[--tc-panel:var(--tc-chrome)] reduced:[--tc-border:var(--tc-border-soft)] reduced:border-transparent reduced:bg-clip-padding [&_:focus-visible]:-outline-offset-2";

@@ -23,7 +23,7 @@ import {
 } from "electron";
 import { createKnownHosts, expandHome, openQueryHistory, type HistoryRun } from "@table-craft/core";
 import { windowChrome } from "@table-craft/desktop/main/chrome.js";
-import { applyBacking, windowBacking } from "@table-craft/desktop/main/windowMaterial.js";
+import { applyBacking, keepTranslucentRepaintsClean, windowBacking } from "@table-craft/desktop/main/windowMaterial.js";
 import { createCloseGuard } from "@table-craft/desktop/main/closeGuard.js";
 import { createConsoleFiles, type DirectoryFileSystem } from "@table-craft/desktop/main/consoleFiles.js";
 import {
@@ -178,6 +178,7 @@ const MCP_SERVICE_NAME = "table-craft-mcp";
 // this, userData and so the user plugin root would be `Electron`.
 app.setName(APP_NAME);
 app.setPath(USER_DATA, process.env[USER_DATA_ENV] || join(app.getPath(APP_DATA), USER_DATA_DIRECTORY));
+keepTranslucentRepaintsClean();
 /**
  * One instance per profile (plan 020): two would share the log file and race an update's swap.
  * Chromium keys the lock on userData, so smoke runs with their own profiles still run side by side.

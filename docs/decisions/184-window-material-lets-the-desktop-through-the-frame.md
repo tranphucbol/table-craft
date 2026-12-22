@@ -9,19 +9,21 @@ how much shows through three surfaces, and only those:
 
 - the window frame behind the islands, the main toolbar, the stripes and the status bar, over the
   OS's own material: macOS under-window vibrancy, and Mica from Windows 11 22H2 (build 22621) on;
-- menus, context menus, toolbar dropdowns and the data source picker, over the window behind them,
-  blurred 12 px;
+- menus, context menus, toolbar dropdowns, popovers such as the database switcher and the data
+  source picker, over the window behind them,
+  blurred 12 px, and the Database tool window's toolbar, which stays at the top of the tree while
+  its rows scroll beneath it, in the pane's own colour at the menus' opacity and blur;
 - Find Action, over the dimmed window behind it, blurred 16 px.
 
 | Material | Frame       | Menus       | Find Action | Text on the frame |
 | -------- | ----------- | ----------- | ----------- | ----------------- |
 | Solid    | 100 %       | 100 %       | 100 %       | `inkMuted`        |
 | Subtle   | 98 % / 96 % | 99 % / 94 % | 96 % / 94 % | `inkMuted`        |
-| Strong   | 62 %        | 80 %        | 70 %        | `ink`             |
+| Strong   | 55 %        | 75 %        | 65 %        | `ink`             |
 
 (Subtle: dark scheme / light scheme.) Islands stay opaque in every material: the editor, the
-result grid, every tool window and its tabs, code completion, tooltips, dialog bodies, the value
-panel and the grid's cell editors. The modal scrim stays a 60 % dim with no blur.
+result grid, every tool window and its tabs, code completion, tooltips, Quick Documentation, dialog
+bodies, the value panel and the grid's cell editors with their date picker. The modal scrim stays a 60 % dim with no blur.
 
 The material in force falls back to Solid under a High contrast theme (`contrast: "aaa"`), the
 Classic window style, and the OS's Reduce transparency (`prefers-reduced-transparency` in the
@@ -46,7 +48,7 @@ reception of Liquid Glass (Apple dialling it back in iOS 26 beta 3 and adding Cl
 26.1) shows what happens when text sits on glass. So the material touches the frame and the
 overlays and never the editor or the grid, where people read for hours.
 
-At 62 % a bright desktop washes `inkMuted` out on the dark frame, so Strong draws the frame's text
+At 55 % a bright desktop washes `inkMuted` out on the dark frame, so Strong draws the frame's text
 in `ink`. Subtle stays at 98 % on the dark frame because `inkMuted` there holds 4.49:1 over a white
 desktop, and drops under AA (4.17:1) by 90 %. Alpha goes on the background colour rather than
 `opacity`, so text and icons stay solid. The window is never created with `transparent: true`,
@@ -61,5 +63,8 @@ clear background colour.
   frame's alpha.
 - `main/windowMaterial.ts` sets vibrancy or Mica only when it changes, since reapplying it on every
   settings change flashes the window. A new window gets it right after creation, while still hidden.
+- Chromium's partial swap blends a repaint over the old frame in a transparent window, leaving a
+  faded copy of changed text in the frame, so `keepTranslucentRepaintsClean` turns it off on macOS
+  and Windows at launch.
 - Smoke tests that read the window's background colour on macOS see it clear unless they set
   `windowMaterial` to `solid`.

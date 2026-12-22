@@ -36,9 +36,9 @@ const captureWindow = evidenceFor("132");
 const FULL_BORDERS = { reduceBorders: false };
 
 /** `frameColors` of the built-in Dark and Light themes. */
-/** The frame at the default Strong material's 62 % (decision 184); the main toolbar paints nothing over it. */
-const DARK_FRAME = "rgba(45, 47, 50, 0.62)";
-const LIGHT_FRAME = "rgba(232, 233, 235, 0.62)";
+/** The frame at the default Strong material's 55 % (decision 184); the main toolbar paints nothing over it. */
+const DARK_FRAME = "rgba(45, 47, 50, 0.55)";
+const LIGHT_FRAME = "rgba(232, 233, 235, 0.55)";
 const DARK_CANVAS = "rgb(30, 31, 34)";
 const DARK_PANEL = "rgb(43, 45, 48)";
 const COMFORTABLE_RADIUS = "10px";

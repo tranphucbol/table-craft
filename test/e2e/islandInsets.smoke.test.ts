@@ -115,7 +115,7 @@ describe.runIf(SMOKE_ENABLED)("island insets live test", () => {
 
   async function launch(appearance: object): Promise<Page> {
     const userDataDir = newProfile();
-    seedSettings(userDataDir, { version: 1, appearance });
+    seedSettings(userDataDir, { version: 1, appearance: { reduceBorders: false, ...appearance } });
     running = await launchApp(undefined, { userDataDir });
     await setWindowSize(running.app, EVIDENCE_WINDOW);
     await waitUntilReady(running.page);

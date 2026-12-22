@@ -84,7 +84,7 @@ describe.runIf(SMOKE_ENABLED)("stripe gutters live test", () => {
   for (const { density, reduceBorders, gap, evidence } of [
     { density: "comfortable", reduceBorders: false, gap: 5, evidence: "01-islands-comfortable" },
     { density: "compact", reduceBorders: false, gap: 4, evidence: "02-islands-compact" },
-    { density: "comfortable", reduceBorders: true, gap: 2, evidence: "04-islands-reduce-borders" },
+    { density: "comfortable", reduceBorders: true, gap: 3, evidence: "04-islands-reduce-borders" },
   ] as const) {
     it(
       `givenIslands_${density}${reduceBorders ? "_reduceBorders" : ""}_whenWindowOpens_thenStripeButtonsSitOneGapFromTheEdgeAndTheIslands`,

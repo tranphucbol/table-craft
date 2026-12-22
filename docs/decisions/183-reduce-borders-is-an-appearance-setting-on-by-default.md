@@ -18,20 +18,24 @@ it:
 - tab strips (editor and results) trade their full-height dividers for short centred ones, hidden
   beside the selected and hovered tab, and lose their edge-to-edge underline, and the result
   strip its bottom line; the editor strip keeps its line above the console toolbar. Every
-  tab becomes a rounded shape inset by transparent borders (`ui/reduced.ts`), and the selected one
+  tab becomes a rounded shape with no border, padded by its strip (`ui/reduced.ts`; 6 px on every side
+  and 4 px between tabs, both strips growing 4 px past the tab height so the tabs keep their
+  size and the result tabs match the editor tabs; a border inset would flatten the
+  corners of a fill clipped inside it), and the selected one
   fills with `selection` inside a rounded `accent` outline, as JetBrains Islands draws it. A tab a data source colour tints keeps its underline, its only active mark;
 - console and table editor toolbars lose their bottom line; their short group dividers stay;
 - in islands, the gap between islands, and beside the stripe buttons, drops from the density's
-  island gap to 2 px, so the islands sit closer together and to the window edge;
+  island gap to 3 px, so the islands sit closer together and to the window edge;
 - an inner resize handle becomes a 6 px band of the chrome tone with a short grip centred in it,
   `ink` on hover and `accent` on focus and drag;
-- an island's edge, drawn in `canvas` only to vanish, goes transparent, since the chrome band would
-  show it as a dark outline; an edge a low-contrast frame needs stays;
+- an island's edge, and the ring of the open stripe button, go transparent in every theme, including the ported ones whose frame stops
+  short of 1.20:1 and draw the edge in `border` without the setting: the frame's tone step and the
+  3 px gap separate the islands, as they do in JetBrains' own Islands themes;
 - tree rows in the Database and Services tool windows draw their hover and selection as a rounded
   shape inset from the pane's sides;
 - the result grid header takes the row colour; the grid keeps every line (toolbar, header, column,
   row-number gutter and last row), since a dense table reads by them;
-- the AI badge becomes a tinted chip with no outline.
+- the AI badge, and the MCP chip while it waits or has failed, become tinted chips with no outline.
 
 The data source tint frame, focus rings, alert and banner edges, and the Striped rows setting are
 untouched.
