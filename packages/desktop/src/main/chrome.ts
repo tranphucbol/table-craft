@@ -69,7 +69,7 @@ export function windowChrome({
 
 export interface NativeMaterial {
   /** The macOS visual effect view behind the web contents, or none. */
-  readonly vibrancy: "under-window" | "popover" | null;
+  readonly vibrancy: "under-window" | "sidebar" | null;
   /** The Windows system backdrop, or none. */
   readonly backgroundMaterial: "mica" | "acrylic" | "none" | null;
 }
@@ -84,8 +84,11 @@ export interface NativeMaterialInput {
 const MAC_VIBRANCY: Readonly<Record<WindowMaterial, NativeMaterial["vibrancy"]>> = {
   solid: null,
   subtle: "under-window",
-  strong: "popover",
+  strong: "sidebar",
 };
+
+/** The vibrancy a macOS window is created with when it launches Solid, removed right after creation. */
+const LAUNCH_VIBRANCY = "under-window";
 
 const WINDOWS_BACKDROP: Readonly<Record<WindowMaterial, NativeMaterial["backgroundMaterial"]>> = {
   solid: "none",
@@ -99,7 +102,7 @@ function windowsBuild(osRelease: string): number {
 
 /**
  * What the OS draws behind the window for a material already resolved against the theme and the
- * OS's Reduce transparency (decision 184): under-window vibrancy for Subtle and the lighter popover
+ * OS's Reduce transparency (decision 184): under-window vibrancy for Subtle and the lighter sidebar
  * vibrancy for Strong on macOS, Mica for Subtle and Acrylic for Strong from Windows 11 22H2 on, since
  * under-window and Mica tint the desktop too heavily to show through. Linux and older Windows draw
  * nothing, and the window keeps its opaque frame colour, so the renderer's translucent frame composes
@@ -111,6 +114,21 @@ export function nativeMaterial({ platform, osRelease, material }: NativeMaterial
     return { vibrancy: null, backgroundMaterial: WINDOWS_BACKDROP[material] };
   }
   return { vibrancy: null, backgroundMaterial: null };
+}
+
+/**
+ * What a new window is created with, so the OS material can show at any time. Electron clears the
+ * macOS window's own backing only when the window is created with vibrancy; vibrancy set later
+ * draws under an opaque backing and the frame stays solid. So a macOS window is always created with
+ * vibrancy, `active` whether or not it has focus, and a Solid one drops it right after creation.
+ */
+export function materialOptions(
+  platform: NodeJS.Platform,
+  native: NativeMaterial,
+): Pick<BrowserWindowConstructorOptions, "vibrancy" | "visualEffectState" | "backgroundMaterial"> {
+  if (platform === MAC_PLATFORM) return { vibrancy: native.vibrancy ?? LAUNCH_VIBRANCY, visualEffectState: "active" };
+  if (native.backgroundMaterial !== null) return { backgroundMaterial: native.backgroundMaterial };
+  return {};
 }
 
 /** Whether the OS draws a material behind the window, which then has to be transparent for it to show. */

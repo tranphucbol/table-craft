@@ -523,7 +523,7 @@ function createWindow(settings: SettingsService): void {
     height: WINDOW_HEIGHT,
     show: false,
     // The first frame, before the renderer's bundle runs, is already what the shell paints.
-    backgroundColor: backing.background,
+    ...backing.creation,
     ...chrome.options,
     // macOS takes the window's icon from the app bundle, or the dock in development.
     ...(process.platform === MAC_PLATFORM ? {} : { icon: paths.icon }),

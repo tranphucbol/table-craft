@@ -588,8 +588,8 @@ desktop through three surfaces and no others: the frame, menus, and Find Action.
 
 `data-material` on the root names the material in force. It is Solid under Classic, a High
 contrast theme and the OS's Reduce transparency, whatever the setting says. Under the frame, main
-asks the OS for its material (`nativeMaterial` in `main/chrome.ts`): macOS vibrancy following the
-window's focus, `under-window` for Subtle and the lighter `popover` for Strong, and from Windows 11
+asks the OS for its material (`nativeMaterial` in `main/chrome.ts`): macOS vibrancy, kept `active`
+when the window loses focus, `under-window` for Subtle and the lighter `sidebar` for Strong, and from Windows 11
 build 22621 Mica for Subtle and Acrylic for Strong; the window's background
 and the Windows caption band go clear. Linux and older Windows keep the opaque frame colour under
 the renderer, so the frame there looks solid.

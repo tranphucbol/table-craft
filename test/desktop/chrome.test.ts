@@ -8,6 +8,7 @@ import {
 } from "@table-craft/desktop/appearance/themes.js";
 import {
   drawsNativeMaterial,
+  materialOptions,
   nativeMaterial,
   TRANSPARENT_WINDOW,
   windowChrome,
@@ -134,10 +135,10 @@ describe("window chrome", () => {
 });
 
 describe("native material", () => {
-  it("givenMac_whenMaterialChosen_thenSubtleUnderWindowAndStrongPopoverVibrancy", () => {
+  it("givenMac_whenMaterialChosen_thenSubtleUnderWindowAndStrongSidebarVibrancy", () => {
     for (const [material, vibrancy] of [
       ["subtle", "under-window"],
-      ["strong", "popover"],
+      ["strong", "sidebar"],
     ] as const) {
       const native = nativeMaterial({ platform: "darwin", osRelease: "25.0.0", material });
 
@@ -145,6 +146,22 @@ describe("native material", () => {
       expect(drawsNativeMaterial(native)).toBe(true);
     }
     expect(nativeMaterial({ platform: "darwin", osRelease: "25.0.0", material: "solid" }).vibrancy).toBeNull();
+  });
+
+  it("givenMacWindow_whenCreated_thenAlwaysWithActiveVibrancySoTheBackingStartsClear", () => {
+    const strong = nativeMaterial({ platform: "darwin", osRelease: "25.0.0", material: "strong" });
+    const solid = nativeMaterial({ platform: "darwin", osRelease: "25.0.0", material: "solid" });
+
+    expect(materialOptions("darwin", strong)).toEqual({ vibrancy: "sidebar", visualEffectState: "active" });
+    expect(materialOptions("darwin", solid)).toEqual({ vibrancy: "under-window", visualEffectState: "active" });
+  });
+
+  it("givenWindowsOrLinux_whenCreated_thenOnlyAnAvailableBackdrop", () => {
+    const acrylic = nativeMaterial({ platform: "win32", osRelease: "10.0.22631", material: "strong" });
+    const linux = nativeMaterial({ platform: "linux", osRelease: "6.8.0", material: "strong" });
+
+    expect(materialOptions("win32", acrylic)).toEqual({ backgroundMaterial: "acrylic" });
+    expect(materialOptions("linux", linux)).toEqual({});
   });
 
   it("givenWindows11_whenMaterialChosen_thenSubtleMicaAndStrongAcrylic", () => {

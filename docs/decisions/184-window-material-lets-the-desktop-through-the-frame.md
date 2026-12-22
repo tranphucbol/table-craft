@@ -8,7 +8,7 @@ Status: Accepted
 how much shows through three surfaces, and only those:
 
 - the window frame behind the islands, the main toolbar, the stripes and the status bar, over the
-  OS's own material: on macOS under-window vibrancy for Subtle and the lighter popover vibrancy for
+  OS's own material: on macOS under-window vibrancy for Subtle and the lighter sidebar vibrancy for
   Strong, and from Windows 11 22H2 (build 22621) on Mica for Subtle and Acrylic for Strong;
 - menus, context menus, toolbar dropdowns, popovers such as the database switcher and the data
   source picker, over the window behind them,
@@ -50,11 +50,12 @@ reception of Liquid Glass (Apple dialling it back in iOS 26 beta 3 and adding Cl
 overlays and never the editor or the grid, where people read for hours.
 
 At 35 % a bright desktop washes `inkMuted` out on the dark frame, so Strong draws the frame's text
-in `ink`. Strong first sat at 55 % over under-window vibrancy and Mica, and users read it as a
-solid grey: those materials tint the desktop so heavily that the frame's alpha barely shows. Strong
-now takes the lighter popover vibrancy and Acrylic with a 35 % frame. macOS still frosts popover
-vibrancy hard, so the frame reads as tinted glass rather than see-through like the menus, whose
-blur is the renderer's own over the window's content. Subtle stays at 98 % on the dark frame because `inkMuted` there holds 4.49:1 over a white
+in `ink`. Strong first sat at 55 % over under-window vibrancy and Mica, and the frame read as solid
+grey on macOS whatever the alpha: Electron clears a macOS window's own backing only when the window
+is created with vibrancy, and the window got its vibrancy after creation, so the material drew under
+an opaque backing. OpenChamber, which shows the desktop through its sidebar, creates its window with
+`vibrancy: "sidebar"` and `visualEffectState: "active"`; TableCraft now does the same, with
+Strong on the sidebar material and Acrylic and a 35 % frame. Subtle stays at 98 % on the dark frame because `inkMuted` there holds 4.49:1 over a white
 desktop, and drops under AA (4.17:1) by 90 %. Alpha goes on the background colour rather than
 `opacity`, so text and icons stay solid. The window is never created with `transparent: true`,
 which loses resizing and the window shadow on macOS and Windows; vibrancy and Mica need only a
@@ -66,8 +67,12 @@ clear background colour.
   anything people type into or read data in.
 - A bar that sits on the frame paints nothing itself and takes `FRAME_SURFACE`, or it doubles the
   frame's alpha.
+- A macOS window is always created with vibrancy and a clear background, even when it launches
+  Solid, which drops the vibrancy right after creation, so a later switch to Subtle or Strong shows
+  through without a relaunch. Its background stays clear under Solid too, and the renderer paints the
+  opaque ground. Vibrancy stays `active` when the window loses focus, as OpenChamber's does.
 - `main/windowMaterial.ts` sets vibrancy or Mica only when it changes, since reapplying it on every
-  settings change flashes the window. A new window gets it right after creation, while still hidden.
+  settings change flashes the window.
 - Chromium's partial swap blends a repaint over the old frame in a transparent window, leaving a
   faded copy of changed text in the frame, so `keepTranslucentRepaintsClean` turns it off on macOS
   and Windows at launch.
