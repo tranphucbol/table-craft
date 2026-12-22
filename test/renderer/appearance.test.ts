@@ -166,7 +166,7 @@ describe("window material", () => {
 
     expect(variables).toMatchObject({
       "--tc-window-fill": "transparent",
-      "--tc-frame-fill": `${frameColors(theme).frame}8c`,
+      "--tc-frame-fill": `${frameColors(theme).frame}59`,
       "--tc-frame-ink-muted": theme.colors.ink,
       "--tc-menu-fill": `${theme.colors.raised}bf`,
       "--tc-menu-backdrop": "blur(12px) saturate(90%)",

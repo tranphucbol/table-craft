@@ -8,7 +8,8 @@ Status: Accepted
 how much shows through three surfaces, and only those:
 
 - the window frame behind the islands, the main toolbar, the stripes and the status bar, over the
-  OS's own material: macOS under-window vibrancy, and Mica from Windows 11 22H2 (build 22621) on;
+  OS's own material: on macOS under-window vibrancy for Subtle and the lighter popover vibrancy for
+  Strong, and from Windows 11 22H2 (build 22621) on Mica for Subtle and Acrylic for Strong;
 - menus, context menus, toolbar dropdowns, popovers such as the database switcher and the data
   source picker, over the window behind them,
   blurred 12 px, and the Database tool window's toolbar, which stays at the top of the tree while
@@ -19,7 +20,7 @@ how much shows through three surfaces, and only those:
 | -------- | ----------- | ----------- | ----------- | ----------------- |
 | Solid    | 100 %       | 100 %       | 100 %       | `inkMuted`        |
 | Subtle   | 98 % / 96 % | 99 % / 94 % | 96 % / 94 % | `inkMuted`        |
-| Strong   | 55 %        | 75 %        | 65 %        | `ink`             |
+| Strong   | 35 %        | 75 %        | 65 %        | `ink`             |
 
 (Subtle: dark scheme / light scheme.) Islands stay opaque in every material: the editor, the
 result grid, every tool window and its tabs, code completion, tooltips, Quick Documentation, dialog
@@ -48,8 +49,12 @@ reception of Liquid Glass (Apple dialling it back in iOS 26 beta 3 and adding Cl
 26.1) shows what happens when text sits on glass. So the material touches the frame and the
 overlays and never the editor or the grid, where people read for hours.
 
-At 55 % a bright desktop washes `inkMuted` out on the dark frame, so Strong draws the frame's text
-in `ink`. Subtle stays at 98 % on the dark frame because `inkMuted` there holds 4.49:1 over a white
+At 35 % a bright desktop washes `inkMuted` out on the dark frame, so Strong draws the frame's text
+in `ink`. Strong first sat at 55 % over under-window vibrancy and Mica, and users read it as a
+solid grey: those materials tint the desktop so heavily that the frame's alpha barely shows. Strong
+now takes the lighter popover vibrancy and Acrylic with a 35 % frame. macOS still frosts popover
+vibrancy hard, so the frame reads as tinted glass rather than see-through like the menus, whose
+blur is the renderer's own over the window's content. Subtle stays at 98 % on the dark frame because `inkMuted` there holds 4.49:1 over a white
 desktop, and drops under AA (4.17:1) by 90 %. Alpha goes on the background colour rather than
 `opacity`, so text and icons stay solid. The window is never created with `transparent: true`,
 which loses resizing and the window shadow on macOS and Windows; vibrancy and Mica need only a

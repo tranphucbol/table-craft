@@ -69,9 +69,9 @@ export function windowChrome({
 
 export interface NativeMaterial {
   /** The macOS visual effect view behind the web contents, or none. */
-  readonly vibrancy: "under-window" | null;
+  readonly vibrancy: "under-window" | "popover" | null;
   /** The Windows system backdrop, or none. */
-  readonly backgroundMaterial: "mica" | "none" | null;
+  readonly backgroundMaterial: "mica" | "acrylic" | "none" | null;
 }
 
 export interface NativeMaterialInput {
@@ -81,26 +81,39 @@ export interface NativeMaterialInput {
   readonly material: WindowMaterial;
 }
 
+const MAC_VIBRANCY: Readonly<Record<WindowMaterial, NativeMaterial["vibrancy"]>> = {
+  solid: null,
+  subtle: "under-window",
+  strong: "popover",
+};
+
+const WINDOWS_BACKDROP: Readonly<Record<WindowMaterial, NativeMaterial["backgroundMaterial"]>> = {
+  solid: "none",
+  subtle: "mica",
+  strong: "acrylic",
+};
+
 function windowsBuild(osRelease: string): number {
   return Number(osRelease.split(".")[2] ?? 0) || 0;
 }
 
 /**
  * What the OS draws behind the window for a material already resolved against the theme and the
- * OS's Reduce transparency (decision 184): macOS's under-window vibrancy, or Mica from Windows 11
- * 22H2 on. Linux and older Windows draw nothing, and the window keeps its opaque frame colour, so
- * the renderer's translucent frame composes back to the frame.
+ * OS's Reduce transparency (decision 184): under-window vibrancy for Subtle and the lighter popover
+ * vibrancy for Strong on macOS, Mica for Subtle and Acrylic for Strong from Windows 11 22H2 on, since
+ * under-window and Mica tint the desktop too heavily to show through. Linux and older Windows draw
+ * nothing, and the window keeps its opaque frame colour, so the renderer's translucent frame composes
+ * back to the frame.
  */
 export function nativeMaterial({ platform, osRelease, material }: NativeMaterialInput): NativeMaterial {
-  const wanted = material !== "solid";
-  if (platform === MAC_PLATFORM) return { vibrancy: wanted ? "under-window" : null, backgroundMaterial: null };
+  if (platform === MAC_PLATFORM) return { vibrancy: MAC_VIBRANCY[material], backgroundMaterial: null };
   if (platform === WINDOWS_PLATFORM && windowsBuild(osRelease) >= MICA_MIN_BUILD) {
-    return { vibrancy: null, backgroundMaterial: wanted ? "mica" : "none" };
+    return { vibrancy: null, backgroundMaterial: WINDOWS_BACKDROP[material] };
   }
   return { vibrancy: null, backgroundMaterial: null };
 }
 
 /** Whether the OS draws a material behind the window, which then has to be transparent for it to show. */
 export function drawsNativeMaterial(native: NativeMaterial): boolean {
-  return native.vibrancy !== null || native.backgroundMaterial === "mica";
+  return native.vibrancy !== null || (native.backgroundMaterial !== null && native.backgroundMaterial !== "none");
 }
