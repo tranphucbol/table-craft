@@ -719,10 +719,16 @@ when it declares `transactions`: a `Tx: Auto` / `Tx: Manual` select, Commit (`Ch
 tooltip, so a manual-mode toolbar still fits a 1200 px window: Explain Plan `TreeView`, Explain
 Analyse `Gauge` with `tone="warning"`, a `border-warning` frame and `text-warning`, because it runs
 the statement. Toolbar buttons never wrap (`shrink-0 whitespace-nowrap`); a long error gives way
-instead, and so does the datasource name · plugin name at the end, truncated with an ellipsis.
+instead, and so does the datasource name · plugin name, truncated with an ellipsis. After it, behind
+a divider, a compact pressed toggle ends the toolbar: Hide Results / Show Results
+(`ResultsPanelGlyph`, `SidebarSimple` turned to the bottom edge), pressed while the results show
+(decision 186).
 
 Below the editor, the result strip holds `Output` and then `Result 1`, `Result 2`… or `Plan`,
-`Plan (analysed)`, each with a `PushPin` that fills when pinned. The Output log is `font-editor`: the time and the statement's
+`Plan (analysed)`, each with a `PushPin` that fills when pinned, then an `X` that shows on hover, on
+focus, on the selected tab and while the tab's menu is open; its space is always reserved, so tabs
+do not shift. A corner outside the scrolling strip holds Clear Output (`Trash`, only while Output is
+selected) and Hide Results (`Minus`). The Output log is `font-editor`: the time and the statement's
 first line in `text-ink-muted`, then the message: `text-ink` for results and notes, `text-warning`
 for warnings, `text-danger` for errors, with the hint muted after it.
 

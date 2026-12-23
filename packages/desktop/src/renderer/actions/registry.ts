@@ -108,7 +108,9 @@ export type ActionIcon =
   | "produce"
   | "tail"
   | "searchIndex"
-  | "analyze";
+  | "analyze"
+  | "resultsPanel"
+  | "minimize";
 
 export interface Action<A = void> {
   readonly id: string;

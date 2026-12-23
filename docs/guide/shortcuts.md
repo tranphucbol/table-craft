@@ -57,6 +57,7 @@ ones you changed; the table below shows the defaults.
 | Run                       | `⌘↩`    | `Ctrl+Enter`           |
 | Run All                   | `⇧⌘↩`   | `Ctrl+Shift+Enter`     |
 | Explain Plan              | `⇧⌘E`   | `Ctrl+Shift+E`         |
+| Show or Hide Results      | `⌘J`    | `Ctrl+J`               |
 | Next Error                | `F2`    | `F2`                   |
 | Previous Error            | `⇧F2`   | `Shift+F2`             |
 | Show Context Actions      | `⌥↩`    | `Alt+Enter`            |

@@ -1130,6 +1130,11 @@ console's session; a cancel stops the batch, and Output says how many were skipp
 anything runs, every destructive statement in the batch is listed in one dialog
 with its reason, Execute or Cancel; Cancel runs nothing and logs `Cancelled; nothing ran.`.
 
+A result tab closes with its button, `Delete` or its menu, and the tab beside it takes its place;
+Close Others and Close All skip pinned tabs, and unsubmitted edits are asked about first. Closing
+releases the result in the engine. Clear Output empties the log. The results panel hides per console
+(`⌘J`), and a run, an explain or a failure shows it again (decision 186).
+
 When `console.parameters` is on and the batch has parameters, the Parameters dialog asks next: one
 row per distinct name across the batch (each `?` numbered `?1`, `?2`… across the whole batch), a
 value or NULL, and the statements with their markers highlighted. Run sends the values as

@@ -292,6 +292,8 @@ export interface ConsoleSession {
   readonly results: readonly ConsoleTab[];
   /** `OUTPUT_TAB` or a result or plan tab's id. */
   readonly activeResult: string;
+  /** The editor fills the console until something reports into the results panel again (decision 186). */
+  readonly resultsHidden: boolean;
   /** Newest last, at most `OUTPUT_LIMIT` entries; never written to disk. */
   readonly output: readonly OutputEntry[];
   readonly txMode: TransactionMode;
@@ -503,6 +505,14 @@ export interface ConsolesState extends ConsoleEdits {
   readonly findNext: (id: string, resultId: string, backward: boolean) => Promise<void>;
   readonly showResult: (id: string, resultId: string) => void;
   readonly togglePin: (id: string, resultId: string) => void;
+  /**
+   * Closes result and plan tabs, pinned or not, and releases what the engine holds for them. Pending
+   * edits ask first; false when the user kept them or a submit failed, and then every tab stays.
+   */
+  readonly closeResults: (id: string, resultIds: readonly string[]) => Promise<boolean>;
+  /** Empties Output and releases the replies only its lines still showed. */
+  readonly clearOutput: (id: string) => void;
+  readonly setResultsHidden: (id: string, hidden: boolean) => void;
   /** False when the engine refused, which the Output log then explains. */
   readonly setTransactionMode: (id: string, mode: TransactionMode) => Promise<boolean>;
   readonly setNode: (id: string, node: string) => void;
@@ -561,6 +571,8 @@ const NOTHING_TO_EXPLAIN = "Nothing to explain";
 const DECLINED = "Cancelled; nothing ran.";
 /** The verb the pending-edits question names before a namespace switch. */
 const SWITCH_VERB = "switch namespace";
+const CLOSE_VERB = "close the tab";
+const CLOSE_SEVERAL_VERB = "close the tabs";
 const SWITCH_IN_TRANSACTION = "Switched inside the open transaction; a rollback switches back.";
 
 export function analyseConfirmation({ statement, mode }: AnalyseRequest): ModalRequest {
@@ -640,6 +652,7 @@ function newConsole(datasourceId: string, name: string, sql: string, connect: bo
     selection: { from: 0, to: 0 },
     results: [],
     activeResult: OUTPUT_TAB,
+    resultsHidden: false,
     output: [],
     txMode: "auto",
     node: NODE_AUTO,
@@ -774,6 +787,9 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       result: (id, resultId) => resultOf(id, resultId),
       update: (id, resultId, change) => updateResult(id, resultId, change),
       failed: (id, result, error, window) => {
+        const connectionLost = error.code === "connectionLost" || error.code === "sshTunnelLost";
+        // The tab closed while the engine was still answering for the handle it released.
+        if (resultOf(id, result.id) === undefined && !connectionLost) return;
         if (window) patch(id, { error });
         else logError(id, firstLine(result.sql), error);
       },
@@ -787,17 +803,23 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
     });
     const { invalidate: invalidateWindows, forget } = windows;
 
+    /** A tab brought to the front, an error or a question is drawn in the results panel, so it shows. */
     function patch(id: string, change: Partial<ConsoleSession>): void {
       const current = get().consoles[id];
       if (current === undefined) return;
-      set({ consoles: { ...get().consoles, [id]: { ...current, ...change } } });
+      const reports = change.activeResult !== undefined || change.error != null || change.question != null;
+      const shown = reports ? { resultsHidden: false } : {};
+      set({ consoles: { ...get().consoles, [id]: { ...current, ...shown, ...change } } });
     }
 
     function log(id: string, entry: Omit<OutputEntry, "id" | "at" | "hint"> & { readonly hint?: string | null }): void {
       const current = get().consoles[id];
       if (current === undefined) return;
       const next: OutputEntry = { hint: null, ...entry, id: ++entries, at: clock() };
-      patch(id, { output: [...current.output, next].slice(-OUTPUT_LIMIT) });
+      patch(id, {
+        output: [...current.output, next].slice(-OUTPUT_LIMIT),
+        ...(next.tone === "error" ? { resultsHidden: false } : {}),
+      });
     }
 
     function logError(id: string, sql: string, error: EngineError): void {
@@ -1862,6 +1884,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
           pendingNamespace: null,
           results: [],
           activeResult: OUTPUT_TAB,
+          resultsHidden: session.resultsHidden,
         });
       },
 
@@ -2047,7 +2070,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
         if (current?.sessionId == null || current.status !== "ready" || client === undefined) return;
         const { sessionId } = current;
         runStarts.set(id, dependencies.now());
-        patch(id, { status: "running", error: null });
+        patch(id, { status: "running", error: null, resultsHidden: false });
         let outcome: RunOutcome = "failed";
         try {
           const statements = await resolveTarget(client, current, scope);
@@ -2169,6 +2192,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       explain: async (id, analyze) => {
         if (!(await settleEdits(id, "explain", unpinned(id)))) return;
         await onSession(id, async (client, sessionId, session) => {
+          patch(id, { resultsHidden: false });
           const statements = await resolveTarget(client, session, "caret");
           const [statement] = statements;
           if (statement === undefined) {
@@ -2185,6 +2209,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
         const plan = planOf(id, resultId);
         if (plan !== undefined) {
           await onSession(id, async (client, sessionId) => {
+            patch(id, { resultsHidden: false });
             const [statement] = await client.call("script.split", { text: plan.sql });
             if (statement === undefined) return notRun(id, "", NOTHING_TO_EXPLAIN);
             const latest = planOf(id, resultId);
@@ -2205,7 +2230,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
         const { sessionId } = current;
         const sql = firstLine(tab.sql);
         runStarts.set(id, dependencies.now());
-        patch(id, { status: "running", error: null });
+        patch(id, { status: "running", error: null, resultsHidden: false });
         let outcome: RunOutcome;
         let ended: Ended | null = null;
         let statementStartedAt = dependencies.now();
@@ -2385,6 +2410,45 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
             result.id === resultId ? { ...result, pinned: !result.pinned } : result,
           ),
         });
+      },
+
+      async closeResults(id, resultIds) {
+        const verb = resultIds.length > 1 ? CLOSE_SEVERAL_VERB : CLOSE_VERB;
+        if (!(await settleEdits(id, verb, resultIds))) return false;
+        const current = get().consoles[id];
+        if (current === undefined) return false;
+        const closing = new Set(resultIds);
+        const left = current.results.filter((result) => !closing.has(result.id));
+        const at = current.results.findIndex((result) => result.id === current.activeResult);
+        const neighbour = left[Math.min(at, left.length - 1)]?.id ?? OUTPUT_TAB;
+        release(
+          id,
+          current.results.filter((result) => closing.has(result.id)),
+        );
+        patch(id, {
+          results: left,
+          activeResult: closing.has(current.activeResult) ? neighbour : current.activeResult,
+          resultsHidden: current.resultsHidden,
+        });
+        return true;
+      },
+
+      clearOutput(id) {
+        const current = get().consoles[id];
+        if (current === undefined) return;
+        const open = new Set(current.results.flatMap((result) => (result.kind === "rows" ? [result.handle] : [])));
+        for (const { result } of current.output) {
+          if (result === undefined || open.has(result.executed.handle)) continue;
+          void clients
+            .get(id)
+            ?.call("result.release", { handle: result.executed.handle })
+            .catch(() => undefined);
+        }
+        patch(id, { output: [] });
+      },
+
+      setResultsHidden(id, hidden) {
+        patch(id, { resultsHidden: hidden });
       },
 
       setNode(id, node) {

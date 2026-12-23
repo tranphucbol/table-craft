@@ -1,5 +1,5 @@
 import { Group, Panel, type Layout } from "react-resizable-panels";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useCommandTxn } from "./transaction/store.js";
 import { TransactionBuilder } from "./transaction/TransactionBuilder.js";
 import type { EngineError } from "@table-craft/desktop/engine/protocol.js";
@@ -12,11 +12,12 @@ import { LOG_ACTION_IDS } from "@table-craft/desktop/renderer/actions/logActions
 import { ActionButton } from "@table-craft/desktop/renderer/ui/ActionButton.js";
 import { Editor } from "@table-craft/desktop/renderer/console/Editor.js";
 import { NamespaceSwitcher } from "@table-craft/desktop/renderer/console/NamespaceSwitcher.js";
-import { ResultTabs } from "@table-craft/desktop/renderer/console/ResultTabs.js";
+import { HIDE_RESULTS_LABEL, ResultTabs } from "@table-craft/desktop/renderer/console/ResultTabs.js";
 import { RunOnPicker } from "@table-craft/desktop/renderer/console/RunOnPicker.js";
 import { SessionContextPicker } from "@table-craft/desktop/renderer/console/SessionContextPicker.js";
 import { RunSettingsButton } from "@table-craft/desktop/renderer/console/RunSettings.js";
 import { causedByRunSettings, timeoutKindOf } from "@table-craft/desktop/renderer/model/runSettings.js";
+import { RESULT_TAB_ACTION_IDS } from "@table-craft/desktop/renderer/actions/resultTabActions.js";
 import { RUN_SETTINGS_ACTION_IDS } from "@table-craft/desktop/renderer/actions/runSettingsActions.js";
 import { TxControls } from "@table-craft/desktop/renderer/console/TxControls.js";
 import { useConsoleDatasource } from "@table-craft/desktop/renderer/console/useConsoleDatasource.js";
@@ -32,6 +33,7 @@ import { pluginOf, useDatasources } from "@table-craft/desktop/renderer/state/da
 import { MIN_CONSOLE_PANE_PERCENT, useLayout } from "@table-craft/desktop/renderer/state/layout.js";
 import { groupOf, useTabs } from "@table-craft/desktop/renderer/state/tabs.js";
 import { cn } from "@table-craft/desktop/renderer/ui/cn.js";
+import { AUTOFOCUS_ATTRIBUTE } from "@table-craft/desktop/renderer/shell/focus.js";
 import { Handle } from "@table-craft/desktop/renderer/ui/Handle.js";
 import {
   DatabaseIcon,
@@ -70,6 +72,7 @@ const STATUS_TEXT = {
   disconnected: "Disconnected; Run reconnects.",
 } as const;
 
+const SHOW_RESULTS_LABEL = "Show Results";
 const ASKING_TEXT = "Waiting on the failed statement…";
 /** Redis runs one command at a time; only a blocking one can be stopped (decision 22 of plan 058). */
 const COMMAND_CANCEL_HINT = "Cancel stops blocking commands only";
@@ -216,6 +219,13 @@ export function Console({ consoleId }: { readonly consoleId: string }) {
   useEffect(() => {
     if (txnDatasourceId !== undefined && commandCapable) void useCommandTxn.getState().probe(txnDatasourceId);
   }, [txnDatasourceId, commandCapable]);
+  const container = useRef<HTMLDivElement>(null);
+  const resultsHidden = session?.resultsHidden === true;
+  useEffect(() => {
+    // The panel took the focus with it when it held it; the editor that fills its place gets it.
+    if (!resultsHidden || document.activeElement !== document.body) return;
+    container.current?.querySelector<HTMLElement>(`[${AUTOFOCUS_ATTRIBUTE}]`)?.focus();
+  }, [resultsHidden]);
   if (session === undefined) return null;
   const { status } = session;
   // While the run asks about a failure, the banner shows it; the toolbar has no room for both.
@@ -225,7 +235,7 @@ export function Console({ consoleId }: { readonly consoleId: string }) {
   const statusText = session.question === null ? STATUS_TEXT[status] : ASKING_TEXT;
 
   return (
-    <div data-testid="console" data-color={color ?? undefined} className="flex min-h-0 flex-1 flex-col">
+    <div ref={container} data-testid="console" data-color={color ?? undefined} className="flex min-h-0 flex-1 flex-col">
       <div
         role="toolbar"
         aria-label="Console toolbar"
@@ -305,6 +315,14 @@ export function Console({ consoleId }: { readonly consoleId: string }) {
             </span>
           )}
         </div>
+        <ToolbarDivider />
+        <ActionButton
+          actionId={RESULT_TAB_ACTION_IDS.toggleResults}
+          compact
+          pressed={!session.resultsHidden}
+          label={session.resultsHidden ? SHOW_RESULTS_LABEL : HIDE_RESULTS_LABEL}
+          hint={session.resultsHidden ? SHOW_RESULTS_LABEL : HIDE_RESULTS_LABEL}
+        />
       </div>
       {session.diskChanged === null ? null : <DiskChangedBanner change={session.diskChanged} />}
       <Group
@@ -341,18 +359,24 @@ export function Console({ consoleId }: { readonly consoleId: string }) {
             </div>
           ) : null}
         </Panel>
-        <Handle axis="horizontal" />
-        <Panel
-          id={resultsPanelId}
-          data-testid={RESULTS_PANEL}
-          minSize={MIN_PANE_SIZE}
-          className="flex flex-col"
-          style={PANEL_STYLE}
-        >
-          {session.question === null ? null : <ErrorQuestionBanner question={session.question} />}
-          {error === null ? null : <RunError error={error} located={markOfError(session.errorMarks, error) !== null} />}
-          <ResultTabs consoleId={consoleId} session={session} />
-        </Panel>
+        {session.resultsHidden ? null : (
+          <>
+            <Handle axis="horizontal" />
+            <Panel
+              id={resultsPanelId}
+              data-testid={RESULTS_PANEL}
+              minSize={MIN_PANE_SIZE}
+              className="flex flex-col"
+              style={PANEL_STYLE}
+            >
+              {session.question === null ? null : <ErrorQuestionBanner question={session.question} />}
+              {error === null ? null : (
+                <RunError error={error} located={markOfError(session.errorMarks, error) !== null} />
+              )}
+              <ResultTabs consoleId={consoleId} session={session} />
+            </Panel>
+          </>
+        )}
       </Group>
     </div>
   );

@@ -16,6 +16,26 @@ time, with **Cancel** when the database supports it.
 
 ![SQL console](../media/console.gif)
 
+### Close or keep a result
+
+Hover a result tab and click its **✕** to close it, or press `Delete` while the tab has focus.
+Right-click a result tab to close the others or all of them. Click the pin to keep a tab: the next
+run, **Close Other Result Tabs** and **Close All Result Tabs** leave pinned tabs open.
+
+If the result has edits you have not submitted, TableCraft asks whether to submit or discard them
+before it closes the tab.
+
+### Clear the output
+
+Select **Output** and click **Clear Output** at the right end of the tabs. Your result tabs stay
+open.
+
+### Hide the results
+
+Click **Hide Results** at the right end of the console toolbar, or press `⌘J`, to give the editor
+the whole tab. Do the same again to bring the results back. They also come back at their previous
+size when you run or explain a statement.
+
 ### Confirm a risky statement
 
 TableCraft asks you to confirm an `UPDATE` or `DELETE` without a `WHERE`, a `DROP` or a `TRUNCATE`
