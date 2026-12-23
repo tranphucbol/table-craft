@@ -8,10 +8,14 @@ import type {
 } from "@table-craft/desktop/engine/protocol.js";
 import { ACTION_IDS, APP_ACTIONS, type ResultArgs } from "@table-craft/desktop/renderer/actions/appActions.js";
 import type { Action } from "@table-craft/desktop/renderer/actions/registry.js";
-import { RESULT_TAB_ACTION_IDS, RESULT_TAB_ACTIONS } from "@table-craft/desktop/renderer/actions/resultTabActions.js";
+import {
+  RESULT_TAB_ACTION_IDS,
+  RESULT_TAB_ACTIONS,
+  type CloseResultArgs,
+} from "@table-craft/desktop/renderer/actions/resultTabActions.js";
 import { EngineRequestError, type EngineClient } from "@table-craft/desktop/renderer/engine/client.js";
 import { selectCell } from "@table-craft/desktop/renderer/model/gridSelection.js";
-import { pendingResults } from "@table-craft/desktop/renderer/state/consoleEdits.js";
+import { CLOSE_REFUSED, pendingResults } from "@table-craft/desktop/renderer/state/consoleEdits.js";
 import {
   createConsolesStore,
   OUTPUT_TAB,
@@ -56,7 +60,17 @@ function fakeEngine() {
   const submitted: string[] = [];
   let handles = 0;
   let failFetch: (error: Error) => void = () => undefined;
-  const call = vi.fn((type: string, params: Record<string, unknown>): Promise<unknown> => {
+  const gates = new Map<string, Promise<void>>();
+  /** Keeps every call of `type` waiting until the returned function runs. */
+  const hold = (type: string): (() => void) => {
+    let open: () => void = () => undefined;
+    gates.set(type, new Promise((resolve) => (open = resolve)));
+    return () => {
+      gates.delete(type);
+      open();
+    };
+  };
+  const answerTo = (type: string, params: Record<string, unknown>): Promise<unknown> => {
     switch (type) {
       case "session.open": {
         const opened: OpenedSession = {
@@ -122,14 +136,27 @@ function fakeEngine() {
       case "result.release":
         released.push(String(params.handle));
         return Promise.resolve(null);
+      case "result.sort":
+        return Promise.resolve({ sort: params.keys });
       default:
         return Promise.resolve(null);
     }
+  };
+  const call = vi.fn((type: string, params: Record<string, unknown>): Promise<unknown> => {
+    const gate = gates.get(type);
+    return gate === undefined ? answerTo(type, params) : gate.then(() => answerTo(type, params));
   });
+  const calls = (type: string) => call.mock.calls.filter(([called]) => called === type).length;
   return {
     client: { call } as unknown as EngineClient,
+    hold,
+    calls,
     released,
     submitted,
+    /** A new engine process numbers its results from the start again. */
+    restart: () => {
+      handles = 0;
+    },
     failFetch: (error: Error) => failFetch(error),
   };
 }
@@ -270,6 +297,123 @@ describe("closing result tabs", () => {
   });
 });
 
+describe("closing a tab with unsubmitted edits while its console works", () => {
+  it("givenAStatementRunning_whenAnEditedTabCloses_thenItStaysAndTheConsoleSaysWhy", async () => {
+    const { state, session, tab, edit, hold, askPendingEdits, released } = await ran("SELECT 1; SELECT 2", "submit");
+    const [edited, other] = [tab(0), tab(1)];
+    await edit(edited);
+    state.togglePin(ID, edited);
+    state.togglePin(ID, other);
+    state.showResult(ID, other);
+    const finish = hold("statement.execute");
+    const running = state.run(ID, "all");
+    await vi.waitFor(() => expect(session().status).toBe("running"));
+    askPendingEdits.mockClear();
+    released.length = 0;
+
+    expect(await state.closeResults(ID, [edited])).toBe(false);
+
+    expect(askPendingEdits).not.toHaveBeenCalled();
+    expect(released).toEqual([]);
+    expect(pendingResults(session())).toEqual([edited]);
+    expect(session().error).toBe(CLOSE_REFUSED);
+    expect(session().activeResult).toBe(other);
+    expect(session().output.at(-1)?.message).toBe(CLOSE_REFUSED.message);
+
+    expect(await state.closeResults(ID, [other])).toBe(true);
+
+    finish();
+    await running;
+    expect(session().error).toBeNull();
+  });
+
+  it("givenASubmitInFlight_whenItsTabCloses_thenNothingIsAskedAndTheTabStays", async () => {
+    const { state, session, tab, edit, hold, askPendingEdits, submitted } = await ran("SELECT 1", "discard");
+    const edited = tab(0);
+    await edit(edited);
+    const finish = hold("edits.preview");
+    const submitting = state.submitEdits(ID, edited);
+    await vi.waitFor(() => expect(session().edits[edited]?.submitting).toBe(true));
+
+    expect(await state.closeResults(ID, [edited])).toBe(false);
+
+    expect(askPendingEdits).not.toHaveBeenCalled();
+    expect(session().error).toBe(CLOSE_REFUSED);
+    finish();
+    await submitting;
+    expect(submitted).toEqual(["h1"]);
+    expect(session().error).toBeNull();
+    expect(await state.closeResults(ID, [edited])).toBe(true);
+  });
+
+  it.each(["discard", "submit"] as const)(
+    "givenARunStartsWhileAsked_whenAnswered_%s_thenTheTabAndItsEditsStay",
+    async (answer) => {
+      const { state, session, tab, edit, hold, askPendingEdits, submitted } = await ran("SELECT 1; SELECT 2");
+      const [edited, other] = [tab(0), tab(1)];
+      await edit(edited);
+      const finish = hold("statement.execute");
+      let running: Promise<unknown> = Promise.resolve();
+      askPendingEdits.mockImplementation(() => {
+        running = state.rerun(ID, other);
+        return Promise.resolve(answer);
+      });
+
+      expect(await state.closeResults(ID, [edited])).toBe(false);
+
+      expect(session().error).toBe(CLOSE_REFUSED);
+      expect(submitted).toEqual([]);
+      expect(pendingResults(session())).toEqual([edited]);
+      finish();
+      await running;
+    },
+  );
+
+  it("givenTextTypedInTheValuePanel_whenTheTabCloses_thenItIsCountedAndAskedAbout", async () => {
+    const { state, session, tab, askPendingEdits } = await ran("SELECT 1");
+    const only = tab(0);
+    await state.checkEditable(ID, only);
+    state.editPanel(ID, only, { row: 0, column: 1 }, "typed");
+
+    expect(await state.closeResults(ID, [only])).toBe(false);
+
+    expect(askPendingEdits).toHaveBeenCalledWith({ changes: 1, verb: "close the tab" });
+    expect(pendingResults(session())).toEqual([only]);
+  });
+});
+
+describe("closing beside pinned tabs and reruns", () => {
+  it("givenPinnedTabsOnBothSides_whenTheRestCloses_thenTheNextOneLeftIsSelected", async () => {
+    const { state, session, tab } = await ran("SELECT 1; SELECT 2; SELECT 3; SELECT 4; SELECT 5");
+    const [first, second, third, fourth, fifth] = [tab(0), tab(1), tab(2), tab(3), tab(4)];
+    state.showResult(ID, third);
+
+    await state.closeResults(ID, [first, third]);
+    expect(session().activeResult).toBe(fourth);
+
+    state.showResult(ID, fifth);
+    await state.closeResults(ID, [fifth]);
+    expect(session().activeResult).toBe(fourth);
+    expect(session().results.map((result) => result.id)).toEqual([second, fourth]);
+  });
+
+  it("givenARerunSortingItsRows_whenTheTabCloses_thenTheNewRowsAreReleased", async () => {
+    const { state, tab, hold, calls, released } = await ran("SELECT 1");
+    const only = tab(0);
+    await state.sort(ID, only, [{ column: 1, direction: "asc" }]);
+    const sorted = calls("result.sort");
+    const finish = hold("result.sort");
+    const running = state.rerun(ID, only);
+    await vi.waitFor(() => expect(calls("result.sort")).toBe(sorted + 1));
+
+    await state.closeResults(ID, [only]);
+    finish();
+    await running;
+
+    expect(released).toContain("h2");
+  });
+});
+
 describe("clearing Output", () => {
   it("givenLines_whenCleared_thenEmptyAndTheTabsStay", async () => {
     const { state, session, released } = await ran("SELECT 1");
@@ -291,6 +435,35 @@ describe("clearing Output", () => {
     state.clearOutput(ID);
 
     expect(released).toEqual(["h2"]);
+  });
+
+  it("givenRepliesOfAnEngineThatIsGone_whenCleared_thenNoHandleOfTheNextOneIsReleased", async () => {
+    const { state, session, released } = await ran("INCR a");
+
+    state.detach("pg", null);
+    expect(session().output.filter((entry) => entry.result !== undefined)).toEqual([]);
+    await state.run(ID, "all");
+    state.clearOutput(ID);
+
+    expect(released).toEqual(["h2"]);
+  });
+
+  it("givenAStaleTab_whenAReplyOfTheNextEngineHasItsHandle_thenTheReplyIsShownAndReleasedOnItsOwn", async () => {
+    const { state, session, tab, released, restart } = await ran("SELECT 1");
+    const stale = tab(0);
+    state.togglePin(ID, stale);
+    state.detach("pg", null);
+    restart();
+    state.setSql(ID, "INCR a");
+    await state.run(ID, "all");
+    const line = session().output.find((entry) => entry.result?.executed.handle === "h1");
+    if (line === undefined) throw new Error("no reply line");
+
+    state.showReply(ID, line.id);
+    expect(session().activeResult).not.toBe(stale);
+    await state.closeResults(ID, [session().activeResult]);
+
+    expect(released).toEqual(["h1"]);
   });
 });
 
@@ -327,6 +500,18 @@ describe("hiding the results panel", () => {
     expect(session().resultsHidden).toBe(false);
   });
 
+  it("givenHiddenAfterAFailure_whenTheConnectionCloses_thenOnlyANewErrorShowsIt", async () => {
+    const { state, session } = await ran("FAIL");
+    state.setResultsHidden(ID, true);
+
+    state.detach("pg", null);
+    expect(session().error?.message).toBe("no such table");
+    expect(session().resultsHidden).toBe(true);
+
+    state.detach("pg", { code: "connectionLost", message: "gone", hint: "" });
+    expect(session().resultsHidden).toBe(false);
+  });
+
   it("givenHidden_whenTheNamespaceSwitchesOrATabCloses_thenStaysHidden", async () => {
     const { state, session, tab } = await ran("SELECT 1");
     state.setResultsHidden(ID, true);
@@ -346,7 +531,7 @@ describe("result tab actions", () => {
   const action = (id: string) => {
     const found = [...RESULT_TAB_ACTIONS, ...APP_ACTIONS].find((candidate) => candidate.id === id);
     if (found === undefined) throw new Error(`no action ${id}`);
-    return found as Action<ResultArgs | undefined>;
+    return found as Action<(CloseResultArgs & ResultArgs) | undefined>;
   };
   const enabled = (session: ConsoleSession, id: string, resultId?: string) =>
     action(id).when?.({ ...IDLE_CONTEXT, console: session }, resultId === undefined ? undefined : { resultId });
@@ -392,6 +577,23 @@ describe("result tab actions", () => {
       [ID, [tab(0), tab(2)]],
       [ID, [tab(1)]],
     ]);
+  });
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])("givenTheTabCloses_%s_whenAsked_thenItsKeptCallbackRuns_%d_times", async (closes, times) => {
+    const { session, tab } = await ran("SELECT 1");
+    useConsoles.setState({ closeResults: () => Promise.resolve(closes) });
+    const activeTab: Tab = { kind: "console", id: ID, title: "console" };
+    const onKept = vi.fn();
+
+    await action(RESULT_TAB_ACTION_IDS.close).run(
+      { ...IDLE_CONTEXT, activeTab, console: session() },
+      { resultId: tab(0), onKept },
+    );
+
+    expect(onKept).toHaveBeenCalledTimes(times);
   });
 
   it("givenOutput_whenEmptied_thenClearOutputIsDisabled", async () => {

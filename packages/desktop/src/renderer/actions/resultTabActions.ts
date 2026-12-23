@@ -11,6 +11,11 @@ export const RESULT_TAB_ACTION_IDS = {
   toggleResults: "console.toggleResults",
 } as const;
 
+export interface CloseResultArgs extends ResultArgs {
+  /** Called when the tab stays open, because its edits were kept or the console is running. */
+  readonly onKept?: () => void;
+}
+
 /** The tab named by `args`, or the selected one; none while that is Output, which stays open. */
 function closableTab(context: ActionContext, args: ResultArgs | undefined): string | null {
   const resultId = args?.resultId ?? context.console?.activeResult;
@@ -23,15 +28,14 @@ function unpinnedTabs(context: ActionContext, except: string | null = null): rea
     .map((result) => result.id);
 }
 
-async function closeTabs(context: ActionContext, resultIds: readonly string[]): Promise<void> {
-  if (context.activeTab !== null && resultIds.length > 0) {
-    await useConsoles.getState().closeResults(context.activeTab.id, resultIds);
-  }
+async function closeTabs(context: ActionContext, resultIds: readonly string[]): Promise<boolean> {
+  if (context.activeTab === null || resultIds.length === 0) return false;
+  return useConsoles.getState().closeResults(context.activeTab.id, resultIds);
 }
 
 /** Closing the results of a console, clearing its Output and hiding the panel they share (decision 186). */
 export const RESULT_TAB_ACTIONS: readonly AnyAction[] = [
-  defineAction<ResultArgs | undefined>({
+  defineAction<CloseResultArgs | undefined>({
     id: RESULT_TAB_ACTION_IDS.close,
     title: "Close Result Tab",
     category: "Console",
@@ -40,7 +44,7 @@ export const RESULT_TAB_ACTIONS: readonly AnyAction[] = [
     when: (context, args) => closableTab(context, args) !== null,
     run: async (context, args) => {
       const resultId = closableTab(context, args);
-      if (resultId !== null) await closeTabs(context, [resultId]);
+      if (resultId !== null && !(await closeTabs(context, [resultId]))) args?.onKept?.();
     },
   }),
   defineAction<ResultArgs | undefined>({
@@ -52,7 +56,9 @@ export const RESULT_TAB_ACTIONS: readonly AnyAction[] = [
       const kept = closableTab(context, args);
       return kept !== null && unpinnedTabs(context, kept).length > 0;
     },
-    run: (context, args) => closeTabs(context, unpinnedTabs(context, closableTab(context, args))),
+    run: async (context, args) => {
+      await closeTabs(context, unpinnedTabs(context, closableTab(context, args)));
+    },
   }),
   defineAction({
     id: RESULT_TAB_ACTION_IDS.closeAll,
@@ -60,7 +66,9 @@ export const RESULT_TAB_ACTIONS: readonly AnyAction[] = [
     category: "Console",
     tabKind: "console",
     when: (context) => unpinnedTabs(context).length > 0,
-    run: (context) => closeTabs(context, unpinnedTabs(context)),
+    run: async (context) => {
+      await closeTabs(context, unpinnedTabs(context));
+    },
   }),
   defineAction({
     id: RESULT_TAB_ACTION_IDS.clearOutput,

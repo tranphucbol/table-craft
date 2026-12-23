@@ -137,7 +137,8 @@ function TabButton({
           onKeyDown={(event) => {
             if (event.target !== event.currentTarget) return;
             if (event.key === "Enter" || event.key === " ") onSelect();
-            if (onClose !== undefined && CLOSE_KEYS.has(event.key)) {
+            const modified = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey;
+            if (onClose !== undefined && CLOSE_KEYS.has(event.key) && !modified) {
               event.preventDefault();
               onClose();
             }
@@ -234,7 +235,10 @@ export function ResultTabs({ consoleId, session }: { readonly consoleId: string;
 
   const close = (resultId: string) => {
     closing.current = resultId;
-    invoke(RESULT_TAB_ACTION_IDS.close, { resultId });
+    const onKept = () => {
+      if (closing.current === resultId) closing.current = null;
+    };
+    invoke(RESULT_TAB_ACTION_IDS.close, { resultId, onKept });
   };
 
   /** A menu gives focus back to the tab it opened on, which its own command may have closed. */

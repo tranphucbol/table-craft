@@ -29,6 +29,7 @@ import {
   type DiskChange,
   type ErrorQuestion,
 } from "@table-craft/desktop/renderer/state/consoles.js";
+import { CLOSE_REFUSED } from "@table-craft/desktop/renderer/state/consoleEdits.js";
 import { pluginOf, useDatasources } from "@table-craft/desktop/renderer/state/datasources.js";
 import { MIN_CONSOLE_PANE_PERCENT, useLayout } from "@table-craft/desktop/renderer/state/layout.js";
 import { groupOf, useTabs } from "@table-craft/desktop/renderer/state/tabs.js";
@@ -152,6 +153,8 @@ function ErrorQuestionBanner({ question }: { readonly question: ErrorQuestion })
  * decision 9); the toolbar keeps only a dot.
  */
 function RunError({ error, located }: { readonly error: EngineError; readonly located: boolean }) {
+  // A close that was refused: no statement failed, so there is nothing to look up or run again.
+  const refusal = error === CLOSE_REFUSED;
   return (
     <div
       role="alert"
@@ -171,13 +174,15 @@ function RunError({ error, located }: { readonly error: EngineError; readonly lo
           Go to Error
         </button>
       ) : null}
-      <button
-        type="button"
-        className="shrink-0 text-accent hover:underline"
-        onClick={() => void invoke(LOG_ACTION_IDS.showFor, { requestId: null, message: error.message })}
-      >
-        Show in Log
-      </button>
+      {refusal ? null : (
+        <button
+          type="button"
+          className="shrink-0 text-accent hover:underline"
+          onClick={() => void invoke(LOG_ACTION_IDS.showFor, { requestId: null, message: error.message })}
+        >
+          Show in Log
+        </button>
+      )}
       {causedByRunSettings(error) ? (
         <button
           type="button"
@@ -187,13 +192,15 @@ function RunError({ error, located }: { readonly error: EngineError; readonly lo
           Run Settings…
         </button>
       ) : null}
-      <button
-        type="button"
-        className="shrink-0 text-accent hover:underline"
-        onClick={() => void invoke(ACTION_IDS.run)}
-      >
-        Run Again
-      </button>
+      {refusal ? null : (
+        <button
+          type="button"
+          className="shrink-0 text-accent hover:underline"
+          onClick={() => void invoke(ACTION_IDS.run)}
+        >
+          Run Again
+        </button>
+      )}
     </div>
   );
 }
@@ -229,7 +236,7 @@ export function Console({ consoleId }: { readonly consoleId: string }) {
   if (session === undefined) return null;
   const { status } = session;
   // While the run asks about a failure, the banner shows it; the toolbar has no room for both.
-  const error = session.question === null ? session.error : null;
+  const error = session.question === null || session.error === CLOSE_REFUSED ? session.error : null;
   const capabilities = plugin?.capabilities ?? [];
   const color = datasource?.color ?? null;
   const statusText = session.question === null ? STATUS_TEXT[status] : ASKING_TEXT;

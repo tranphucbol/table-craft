@@ -91,7 +91,9 @@ import {
   type ConsoleIntentRoute,
 } from "@table-craft/desktop/renderer/state/consoleAdmission.js";
 import {
+  CLOSE_REFUSED,
   createConsoleEdits,
+  hasUnsavedEdits,
   keyProblemError,
   pendingEditsOf,
   pendingResults,
@@ -556,6 +558,11 @@ export function activePlanOf(session: ConsoleSession): PlanTab | null {
 
 const isRows = (tab: ConsoleTab): tab is ResultTab => tab.kind === "rows";
 
+function withoutResult(entry: OutputEntry): OutputEntry {
+  const { result: _dropped, ...rest } = entry;
+  return rest;
+}
+
 /** What the user is asked before Explain Analyse runs a write (plan 012 decision 9). */
 export interface AnalyseRequest {
   readonly statement: ClassifiedStatement;
@@ -807,9 +814,15 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
     function patch(id: string, change: Partial<ConsoleSession>): void {
       const current = get().consoles[id];
       if (current === undefined) return;
-      const reports = change.activeResult !== undefined || change.error != null || change.question != null;
+      const reports =
+        change.activeResult !== undefined ||
+        (change.error != null && change.error !== current.error) ||
+        (change.question != null && change.question !== current.question);
       const shown = reports ? { resultsHidden: false } : {};
-      set({ consoles: { ...get().consoles, [id]: { ...current, ...shown, ...change } } });
+      // The console is free again, so what kept a tab open no longer holds.
+      const settled =
+        current.error === CLOSE_REFUSED && change.status !== undefined && canRun(change.status) ? { error: null } : {};
+      set({ consoles: { ...get().consoles, [id]: { ...current, ...shown, ...settled, ...change } } });
     }
 
     function log(id: string, entry: Omit<OutputEntry, "id" | "at" | "hint"> & { readonly hint?: string | null }): void {
@@ -1055,7 +1068,14 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
           void client.call("result.release", { handle: result.handle }).catch(() => undefined);
         }
       }
-      forgetReplies(id, new Set(results.flatMap((result) => (result.kind === "rows" ? [result.handle] : []))));
+      forgetReplies(id, new Set(results.flatMap((result) => (isRows(result) && !result.stale ? [result.handle] : []))));
+    }
+
+    /** Releases a re-run's new result when its tab closed before the tab could take it. */
+    function releaseIfClosed(id: string, resultId: string, client: EngineClient, handle: string): void {
+      if (resultOf(id, resultId) === undefined) {
+        void client.call("result.release", { handle }).catch(() => undefined);
+      }
     }
 
     /** Drops Show as Result from Output lines whose result was released with its tab. */
@@ -1064,11 +1084,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       const released = (entry: OutputEntry) => entry.result !== undefined && handles.has(entry.result.executed.handle);
       if (output === undefined || !output.some(released)) return;
       patch(id, {
-        output: output.map((entry) => {
-          if (!released(entry)) return entry;
-          const { result: _released, ...rest } = entry;
-          return rest;
-        }),
+        output: output.map((entry) => (released(entry) ? withoutResult(entry) : entry)),
       });
     }
 
@@ -1585,7 +1601,29 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       submit: submitResultEdits,
     });
 
-    async function settleEdits(id: string, verb: string, resultIds?: readonly string[]): Promise<boolean> {
+    /**
+     * Whether closing the tabs has to wait: one has unsaved edits and the console is running or
+     * submitting, so they could be neither submitted nor safely discarded. The console then says why.
+     */
+    function refusesClose(id: string, resultIds: readonly string[]): boolean {
+      const current = get().consoles[id];
+      if (current === undefined || !resultIds.some((resultId) => hasUnsavedEdits(current.edits[resultId])))
+        return false;
+      if (canRun(current.status) && !Object.values(current.edits).some((edits) => edits.submitting)) return false;
+      if (current.error !== CLOSE_REFUSED) {
+        log(id, { sql: "", message: CLOSE_REFUSED.message, hint: CLOSE_REFUSED.hint, tone: "error" });
+      }
+      patch(id, { error: CLOSE_REFUSED, resultsHidden: false });
+      return true;
+    }
+
+    /** `blocked` is asked again once the prompt is answered and before each submit: a run can start meanwhile. */
+    async function settleEdits(
+      id: string,
+      verb: string,
+      resultIds?: readonly string[],
+      blocked: () => boolean = () => false,
+    ): Promise<boolean> {
       const current = get().consoles[id];
       const pending = pendingResults(current, resultIds);
       if (current === undefined || pending.length === 0) return true;
@@ -1594,12 +1632,14 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       const changes = pending.reduce((sum, resultId) => sum + pendingEditsOf(latest?.edits[resultId]), 0);
       if (changes === 0) return true;
       const answer = await askPendingEdits({ changes, verb });
-      if (answer === null) return false;
+      if (answer === null || blocked()) return false;
       if (answer === "discard") {
         for (const resultId of pending) consoleEdits.revertAllEdits(id, resultId);
         return true;
       }
-      for (const resultId of pending) if (!(await consoleEdits.submitEdits(id, resultId))) return false;
+      for (const resultId of pending) {
+        if (blocked() || !(await consoleEdits.submitEdits(id, resultId))) return false;
+      }
       return true;
     }
 
@@ -1860,6 +1900,8 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
             error: error ?? session.error,
             transactionOpen: false,
             namespace: null,
+            // The next engine numbers its results from the start again, so an old handle would name a new one.
+            output: (get().consoles[id]?.output ?? []).map(withoutResult),
             results: session.results.map((result) =>
               isRows(result) ? { ...result, stale: true, cursorOpen: false, fetching: null } : result,
             ),
@@ -1882,6 +1924,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
           transactionOpen: false,
           namespace: null,
           pendingNamespace: null,
+          output: session.output.map(withoutResult),
           results: [],
           activeResult: OUTPUT_TAB,
           resultsHidden: session.resultsHidden,
@@ -2303,7 +2346,11 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
               const chart = carriedChart(latest.chart, names(latest.columns), names(fresh.columns));
               const sort = kept ? latest.sort : [];
               const state =
-                sort.length > 0 ? await client.call("result.sort", { handle: fresh.handle, keys: [...sort] }) : fresh;
+                sort.length > 0
+                  ? await client
+                      .call("result.sort", { handle: fresh.handle, keys: [...sort] })
+                      .finally(() => releaseIfClosed(id, resultId, client, fresh.handle))
+                  : fresh;
               updateResult(id, resultId, () => ({
                 ...fresh,
                 ...state,
@@ -2379,7 +2426,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
         const current = get().consoles[id];
         const shown = current?.output.find((entry) => entry.id === entryId)?.result;
         if (current === undefined || shown === undefined) return;
-        const open = current.results.find((tab) => tab.kind === "rows" && tab.handle === shown.executed.handle);
+        const open = current.results.find((tab) => isRows(tab) && !tab.stale && tab.handle === shown.executed.handle);
         if (open !== undefined) {
           patch(id, { activeResult: open.id });
           return;
@@ -2413,21 +2460,26 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       },
 
       async closeResults(id, resultIds) {
+        const blocked = () => refusesClose(id, resultIds);
+        if (blocked()) return false;
+        for (const resultId of resultIds) consoleEdits.applyPanel(id, resultId);
         const verb = resultIds.length > 1 ? CLOSE_SEVERAL_VERB : CLOSE_VERB;
-        if (!(await settleEdits(id, verb, resultIds))) return false;
+        if (!(await settleEdits(id, verb, resultIds, blocked))) return false;
         const current = get().consoles[id];
         if (current === undefined) return false;
         const closing = new Set(resultIds);
-        const left = current.results.filter((result) => !closing.has(result.id));
+        const stays = (result: ConsoleTab) => !closing.has(result.id);
         const at = current.results.findIndex((result) => result.id === current.activeResult);
-        const neighbour = left[Math.min(at, left.length - 1)]?.id ?? OUTPUT_TAB;
+        const neighbour =
+          current.results.slice(at + 1).find(stays) ?? current.results.slice(0, at).filter(stays).at(-1);
         release(
           id,
           current.results.filter((result) => closing.has(result.id)),
         );
         patch(id, {
-          results: left,
-          activeResult: closing.has(current.activeResult) ? neighbour : current.activeResult,
+          results: current.results.filter(stays),
+          activeResult: closing.has(current.activeResult) ? (neighbour?.id ?? OUTPUT_TAB) : current.activeResult,
+          ...(current.error === CLOSE_REFUSED ? { error: null } : {}),
           resultsHidden: current.resultsHidden,
         });
         return true;
@@ -2436,7 +2488,9 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       clearOutput(id) {
         const current = get().consoles[id];
         if (current === undefined) return;
-        const open = new Set(current.results.flatMap((result) => (result.kind === "rows" ? [result.handle] : [])));
+        const open = new Set(
+          current.results.flatMap((result) => (isRows(result) && !result.stale ? [result.handle] : [])),
+        );
         for (const { result } of current.output) {
           if (result === undefined || open.has(result.executed.handle)) continue;
           void clients

@@ -18,12 +18,13 @@ time, with **Cancel** when the database supports it.
 
 ### Close or keep a result
 
-Hover a result tab and click its **✕** to close it, or press `Delete` while the tab has focus.
-Right-click a result tab to close the others or all of them. Click the pin to keep a tab: the next
-run, **Close Other Result Tabs** and **Close All Result Tabs** leave pinned tabs open.
+Hover a result tab and click its **✕** to close it, or press `Delete` or `Backspace` while the tab
+has focus. Right-click a result tab to close the others or all of them. Click the pin to keep a tab:
+the next run, **Close Other Result Tabs** and **Close All Result Tabs** leave pinned tabs open.
 
 If the result has edits you have not submitted, TableCraft asks whether to submit or discard them
-before it closes the tab.
+before it closes the tab. While a statement runs, a tab with such edits stays open and a message
+above the results says why. Wait for the statement to end, then close the tab.
 
 ### Clear the output
 
@@ -32,8 +33,9 @@ open.
 
 ### Hide the results
 
-Click **Hide Results** at the right end of the console toolbar, or press `⌘J`, to give the editor
-the whole tab. Do the same again to bring the results back. They also come back at their previous
+Click **Hide Results** at the right end of the console toolbar or press `⌘J` to give the editor the
+whole tab. The minus button at the right end of the result tabs hides them too. Click **Show Results**
+in the toolbar or press `⌘J` again to bring the results back. They also come back at their previous
 size when you run or explain a statement.
 
 ### Confirm a risky statement
