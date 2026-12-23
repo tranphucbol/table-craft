@@ -4,6 +4,8 @@ import type {
   ColumnMeta,
   ExecutedStatement,
   ExplainedPlan,
+  KeySource,
+  OnErrorChoice,
   OpenedSession,
 } from "@table-craft/desktop/engine/protocol.js";
 import { ACTION_IDS, APP_ACTIONS, type ResultArgs } from "@table-craft/desktop/renderer/actions/appActions.js";
@@ -14,6 +16,7 @@ import {
   type CloseResultArgs,
 } from "@table-craft/desktop/renderer/actions/resultTabActions.js";
 import { EngineRequestError, type EngineClient } from "@table-craft/desktop/renderer/engine/client.js";
+import { EMPTY_BUFFER } from "@table-craft/desktop/renderer/model/editBuffer.js";
 import { selectCell } from "@table-craft/desktop/renderer/model/gridSelection.js";
 import { CLOSE_REFUSED, pendingResults } from "@table-craft/desktop/renderer/state/consoleEdits.js";
 import {
@@ -48,16 +51,18 @@ function split(text: string): ClassifiedStatement[] {
   return statements;
 }
 
+const KEY: KeySource = { database: 0, key: { text: "user:42", hex: null }, type: "hash", whole: true };
 const PLAN: ExplainedPlan = { statement: "EXPLAIN SELECT 1", analyzed: false, roots: [], summary: [], raw: "" };
 
 function engineError(message: string): EngineRequestError {
   return new EngineRequestError({ code: "statementFailed", message, hint: "" });
 }
 
-/** Two rows a statement, none for USE; FAIL fails, INCR answers a reply, LONG keeps a cursor whose next rows never come. */
+/** Two rows a statement, none for USE; FAIL fails, INCR answers a reply, LONG keeps a cursor whose next rows never come, HGETALL reads a key whose apply fails. */
 function fakeEngine() {
   const released: string[] = [];
   const submitted: string[] = [];
+  const keys = new Set<string>();
   let handles = 0;
   let failFetch: (error: Error) => void = () => undefined;
   const gates = new Map<string, Promise<void>>();
@@ -97,9 +102,13 @@ function fakeEngine() {
               ["1", "first"],
               ["2", "second"],
             ];
+        const handle = `h${String(++handles)}`;
+        const key = sql.startsWith("HGETALL");
+        if (key) keys.add(handle);
+        const columns = key ? [meta("field", 1), meta("value", 2)] : [meta("id", 1), meta("label", 2)];
         const result: ExecutedStatement = {
-          handle: `h${String(++handles)}`,
-          columns: rows.length === 0 ? [] : [meta("id", 1), meta("label", 2)],
+          handle,
+          columns: rows.length === 0 ? [] : columns,
           typeClasses: rows.length === 0 ? [] : ["text", "text"],
           rowCount: rows.length,
           complete: !long,
@@ -120,7 +129,17 @@ function fakeEngine() {
         return Promise.resolve({ ok: true, writes: false });
       case "statement.explain":
         return Promise.resolve({ plan: PLAN, transactionOpen: false });
+      case "keyspace.apply":
+        return Promise.reject(engineError("user:42 changed since it was read"));
       case "result.editable":
+        if (keys.has(String(params.handle))) {
+          return Promise.resolve({
+            editable: { identity: [] },
+            columns: [meta("field", 1), meta("value", 2)],
+            readOnlyColumns: [false, false],
+            key: KEY,
+          });
+        }
         return Promise.resolve({
           editable: { identity: ["id"] },
           columns: [meta("id", 1), meta("label", 2)],
@@ -161,7 +180,7 @@ function fakeEngine() {
   };
 }
 
-async function ran(sql: string, answer: PendingEditsAnswer | null = null) {
+async function ran(sql: string, answer: PendingEditsAnswer | null = null, onError: OnErrorChoice = "stop") {
   const engine = fakeEngine();
   const askPendingEdits = vi.fn((_request: PendingEditsRequest) => Promise.resolve(answer));
   const store = createConsolesStore({
@@ -169,6 +188,7 @@ async function ran(sql: string, answer: PendingEditsAnswer | null = null) {
     now: () => 0,
     clock: () => 0,
     askPendingEdits,
+    onError: () => onError,
   });
   await store.getState().open(ID, "pg", { sql });
   await store.getState().run(ID, "all");
@@ -316,7 +336,8 @@ describe("closing a tab with unsubmitted edits while its console works", () => {
     expect(askPendingEdits).not.toHaveBeenCalled();
     expect(released).toEqual([]);
     expect(pendingResults(session())).toEqual([edited]);
-    expect(session().error).toBe(CLOSE_REFUSED);
+    expect(session().closeRefused).toBe(true);
+    expect(session().error).toBeNull();
     expect(session().activeResult).toBe(other);
     expect(session().output.at(-1)?.message).toBe(CLOSE_REFUSED.message);
 
@@ -324,7 +345,7 @@ describe("closing a tab with unsubmitted edits while its console works", () => {
 
     finish();
     await running;
-    expect(session().error).toBeNull();
+    expect(session().closeRefused).toBe(false);
   });
 
   it("givenASubmitInFlight_whenItsTabCloses_thenNothingIsAskedAndTheTabStays", async () => {
@@ -338,11 +359,12 @@ describe("closing a tab with unsubmitted edits while its console works", () => {
     expect(await state.closeResults(ID, [edited])).toBe(false);
 
     expect(askPendingEdits).not.toHaveBeenCalled();
-    expect(session().error).toBe(CLOSE_REFUSED);
+    expect(session().closeRefused).toBe(true);
+    expect(session().error).toBeNull();
     finish();
     await submitting;
     expect(submitted).toEqual(["h1"]);
-    expect(session().error).toBeNull();
+    expect(session().closeRefused).toBe(false);
     expect(await state.closeResults(ID, [edited])).toBe(true);
   });
 
@@ -361,7 +383,8 @@ describe("closing a tab with unsubmitted edits while its console works", () => {
 
       expect(await state.closeResults(ID, [edited])).toBe(false);
 
-      expect(session().error).toBe(CLOSE_REFUSED);
+      expect(session().closeRefused).toBe(true);
+      expect(session().error).toBeNull();
       expect(submitted).toEqual([]);
       expect(pendingResults(session())).toEqual([edited]);
       finish();
@@ -379,6 +402,77 @@ describe("closing a tab with unsubmitted edits while its console works", () => {
 
     expect(askPendingEdits).toHaveBeenCalledWith({ changes: 1, verb: "close the tab" });
     expect(pendingResults(session())).toEqual([only]);
+  });
+});
+
+describe("closing once the console is free again", () => {
+  it("givenTwoEditedTabs_whenBothCloseAndAreSubmitted_thenBothAreSavedAndClosed", async () => {
+    const { state, session, tab, edit, submitted } = await ran("SELECT 1; SELECT 2", "submit");
+    const both = [tab(0), tab(1)];
+    for (const id of both) await edit(id);
+
+    expect(await state.closeResults(ID, both)).toBe(true);
+
+    expect(submitted).toEqual(["h1", "h2"]);
+    expect(session().results).toEqual([]);
+    expect(session().closeRefused).toBe(false);
+  });
+
+  it("givenATabSubmittedInTheBackground_whenAnotherEditedTabCloses_thenItIsAskedAbout", async () => {
+    const { state, session, tab, edit, hold, askPendingEdits } = await ran("SELECT 1; SELECT 2", "discard");
+    const [first, second] = [tab(0), tab(1)];
+    for (const id of [first, second]) await edit(id);
+    state.showResult(ID, first);
+    const finish = hold("statement.execute");
+    const submitting = state.submitEdits(ID, first);
+    await vi.waitFor(() => expect(session().edits[first]?.buffer).toEqual(EMPTY_BUFFER));
+    state.showResult(ID, second);
+    finish();
+    await submitting;
+
+    expect(await state.closeResults(ID, [second])).toBe(true);
+
+    expect(askPendingEdits).toHaveBeenCalledWith({ changes: 1, verb: "close the tab" });
+    expect(session().results.map((result) => result.id)).toEqual([first]);
+  });
+
+  it.each(["fails", "loses the connection"])(
+    "givenACloseRefusedDuringAKeyApply_whenTheApply_%s_thenTheRefusalGoes",
+    async (end) => {
+      const { state, session, tab, edit, hold, calls } = await ran("HGETALL user:42");
+      const key = tab(0);
+      await edit(key);
+      const finish = hold("keyspace.apply");
+      const applying = state.submitEdits(ID, key);
+      await vi.waitFor(() => expect(calls("keyspace.apply")).toBe(1));
+      expect(await state.closeResults(ID, [key])).toBe(false);
+      expect(session().closeRefused).toBe(true);
+
+      if (end === "loses the connection") state.detach("pg", null);
+      finish();
+      await applying;
+
+      expect(session().closeRefused).toBe(false);
+      expect(session().error).toBeNull();
+    },
+  );
+
+  it("givenARunAskingAboutItsError_whenACloseIsRefusedAndTheRunStops_thenItsErrorIsStillShown", async () => {
+    const { state, session, tab, edit } = await ran("SELECT 1", null, "ask");
+    const edited = tab(0);
+    await edit(edited);
+    state.togglePin(ID, edited);
+    state.setSql(ID, "FAIL 1; SELECT 2");
+    const running = state.run(ID, "all");
+    await vi.waitFor(() => expect(session().question).not.toBeNull());
+
+    expect(await state.closeResults(ID, [edited])).toBe(false);
+    expect(session().closeRefused).toBe(true);
+    state.answerError(ID, "stop");
+    await running;
+
+    expect(session().error?.message).toBe("no such table");
+    expect(session().closeRefused).toBe(false);
   });
 });
 

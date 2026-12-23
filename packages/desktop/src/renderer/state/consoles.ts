@@ -296,6 +296,8 @@ export interface ConsoleSession {
   readonly activeResult: string;
   /** The editor fills the console until something reports into the results panel again (decision 186). */
   readonly resultsHidden: boolean;
+  /** A tab with unsaved edits was kept from closing; true only while the console is busy (decision 186). */
+  readonly closeRefused: boolean;
   /** Newest last, at most `OUTPUT_LIMIT` entries; never written to disk. */
   readonly output: readonly OutputEntry[];
   readonly txMode: TransactionMode;
@@ -534,6 +536,11 @@ export function canRun(status: ConsoleStatus): boolean {
   return status === "ready" || status === "disconnected" || status === "failed";
 }
 
+/** Whether a statement or a submit is under way. */
+function isBusy(session: Pick<ConsoleSession, "status" | "edits">): boolean {
+  return !canRun(session.status) || Object.values(session.edits).some((edits) => edits.submitting);
+}
+
 /** `Result N` for the smallest N no kept tab holds. */
 export function nextResultTitle(kept: readonly Pick<ResultTab, "title">[]): string {
   const taken = new Set(kept.map((tab) => tab.title));
@@ -660,6 +667,7 @@ function newConsole(datasourceId: string, name: string, sql: string, connect: bo
     results: [],
     activeResult: OUTPUT_TAB,
     resultsHidden: false,
+    closeRefused: false,
     output: [],
     txMode: "auto",
     node: NODE_AUTO,
@@ -819,10 +827,9 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
         (change.error != null && change.error !== current.error) ||
         (change.question != null && change.question !== current.question);
       const shown = reports ? { resultsHidden: false } : {};
-      // The console is free again, so what kept a tab open no longer holds.
-      const settled =
-        current.error === CLOSE_REFUSED && change.status !== undefined && canRun(change.status) ? { error: null } : {};
-      set({ consoles: { ...get().consoles, [id]: { ...current, ...shown, ...settled, ...change } } });
+      const next = { ...current, ...shown, ...change };
+      const closeRefused = next.closeRefused && isBusy(next);
+      set({ consoles: { ...get().consoles, [id]: { ...next, closeRefused } } });
     }
 
     function log(id: string, entry: Omit<OutputEntry, "id" | "at" | "hint"> & { readonly hint?: string | null }): void {
@@ -1609,11 +1616,11 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
       const current = get().consoles[id];
       if (current === undefined || !resultIds.some((resultId) => hasUnsavedEdits(current.edits[resultId])))
         return false;
-      if (canRun(current.status) && !Object.values(current.edits).some((edits) => edits.submitting)) return false;
-      if (current.error !== CLOSE_REFUSED) {
+      if (!isBusy(current)) return false;
+      if (!current.closeRefused) {
         log(id, { sql: "", message: CLOSE_REFUSED.message, hint: CLOSE_REFUSED.hint, tone: "error" });
       }
-      patch(id, { error: CLOSE_REFUSED, resultsHidden: false });
+      patch(id, { closeRefused: true, resultsHidden: false });
       return true;
     }
 
@@ -2479,7 +2486,7 @@ export function createConsolesStore(dependencies: ConsolesDependencies) {
         patch(id, {
           results: current.results.filter(stays),
           activeResult: closing.has(current.activeResult) ? (neighbour?.id ?? OUTPUT_TAB) : current.activeResult,
-          ...(current.error === CLOSE_REFUSED ? { error: null } : {}),
+          closeRefused: false,
           resultsHidden: current.resultsHidden,
         });
         return true;

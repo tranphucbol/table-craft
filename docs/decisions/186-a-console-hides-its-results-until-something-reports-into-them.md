@@ -15,8 +15,8 @@ Status: Accepted.
   the command named. Close Others and Close All skip pinned tabs, and a pinned tab's own button still
   closes it.
 - **A tab with unsaved edits does not close while its console runs or submits.** The console says why
-  above the results and nothing is asked; the state is checked again once the question is answered.
-  Tabs without edits still close.
+  above the results until it is free again, and nothing is asked; the state is checked again once the
+  question is answered. Tabs without edits still close.
 - **Clear Output releases the replies it drops.** An Output line can hold a reply's result for Show
   as Result (decision 119); one a tab still shows is kept.
 

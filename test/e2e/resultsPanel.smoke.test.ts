@@ -21,6 +21,7 @@ import {
   cancelButton,
   CLOSE_HOOK_TIMEOUT_MS,
   closeApp,
+  computedOpacity,
   consoleAlert,
   consoleToolbar,
   DATABASES_ENABLED,
@@ -52,6 +53,8 @@ const SCRIPT = `${UPDATE};\n\n${ORDERS};\n\n${TOTALS};`;
 const EDITABLE = "SELECT * FROM orders ORDER BY id";
 /** Still running when the tab is closed, on a server that can cancel it, which SQLite cannot. */
 const SLOW = "SELECT SLEEP(30) AS slept";
+const ORDER_TOTAL = "SELECT * FROM orders WHERE id =";
+const SAVED_TOTALS = "SELECT id, total FROM orders WHERE id <= 2 ORDER BY id";
 const FAILING = "SELECT * FROM no_such_table";
 /** The panel comes back at the size it had, to the pixel rounding of its layout. */
 const SIZE_TOLERANCE_PX = 2;
@@ -413,6 +416,7 @@ describe.runIf(SMOKE_ENABLED)("the results panel", () => {
       await closeButton(page, "Result 1").click();
       await dialog.waitFor();
       expect(await dialog.textContent()).toContain("Submit or discard them to close the tab.");
+      await expect.poll(() => computedOpacity(dialog)).toBe("1");
       await captureWindow(page, "06-unsubmitted-edits");
       await clip.moment("prompt", dialog);
       await clip.pause();
@@ -429,6 +433,44 @@ describe.runIf(SMOKE_ENABLED)("the results panel", () => {
       await dialog.waitFor();
       await dialog.getByRole("button", { name: /^Discard/ }).click();
       await expect.poll(() => titles(page)).toEqual(["Output"]);
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "givenTwoEditedTabs_whenAllCloseAndAreSubmitted_thenBothAreSavedAndClosed",
+    async () => {
+      const page = await launch();
+      const clip = await recordClip(running!.app, page, "close-submits");
+      await typeAndRun(page, clip, `${ORDER_TOTAL} 1; ${ORDER_TOTAL} 2;`);
+      await tab(page, "Result 1").click();
+      await editFirstTotal(page, "11.11", clip);
+      await tab(page, "Result 2").click();
+      await editFirstTotal(page, "22.22", clip);
+
+      await tab(page, "Result 1").click({ button: "right" });
+      await menuItem(page, "Close All Result Tabs").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.waitFor();
+      expect(await dialog.textContent()).toContain("Submit or discard them to close the tabs.");
+      await expect.poll(() => computedOpacity(dialog)).toBe("1");
+      await clip.moment("prompt", dialog);
+      await clip.pause();
+      await dialog.getByRole("button", { name: /^Submit/ }).click();
+      await expect.poll(() => titles(page)).toEqual(["Output"]);
+      expect(await consoleAlert(page).count()).toBe(0);
+      await clip.moment("closed", strip(page));
+      await clip.pause();
+
+      await typeAndRun(page, clip, SAVED_TOTALS);
+      await expect.poll(() => titles(page)).toEqual(["Output", "Result 1"]);
+      const total = (row: number) => page.locator(`[role="gridcell"][data-row="${String(row)}"][data-col="1"]`);
+      await expect.poll(() => total(0).textContent()).toBe("11.11");
+      expect(await total(1).textContent()).toBe("22.22");
+      await clip.moment("saved", total(0));
+      await clip.pause();
+      await clip.stop();
+      await captureWindow(page, "12-both-tabs-saved");
     },
     SCENARIO_TIMEOUT_MS,
   );

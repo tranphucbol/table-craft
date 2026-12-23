@@ -118,11 +118,10 @@ export function pendingEditsOf(edits: ConsoleResultEdits | null | undefined): nu
 }
 
 /** Why a tab with unsaved edits stays open while its console works (decision 186). */
-export const CLOSE_REFUSED: EngineError = {
-  code: "statementFailed",
+export const CLOSE_REFUSED = {
   message: "Nothing was closed: the console is still running, and closing would lose changes not yet submitted.",
   hint: "Wait until it is ready, then close again.",
-};
+} as const;
 
 /** Whether closing the result loses anything: pending edits, or text typed in a cell or the value panel. */
 export function hasUnsavedEdits(edits: ConsoleResultEdits | null | undefined): boolean {
@@ -345,7 +344,12 @@ export function createConsoleEdits(host: ConsoleEditsHost) {
       try {
         return await host.submit(id, resultId, client, session.sessionId, target.edits);
       } finally {
-        update(id, resultId, (edits) => (edits.submitting ? { ...edits, submitting: false } : edits));
+        // Not through `update`: the rerun that follows a submit gave the result a new handle, and it skips
+        // edits of an old one, which would read as submitting for good.
+        const left = host.session(id)?.edits[resultId];
+        if (left?.submitting === true && left.handle === target.edits.handle) {
+          host.setEdits(id, resultId, { ...left, submitting: false });
+        }
       }
     },
   };
