@@ -19,4 +19,9 @@ export const FEATURE_NOTICES: readonly FeatureNotice[] = [
     body: "On macOS and Windows 11 the window frame lets the desktop show through, and menus and Find Action blur what is behind them. Choose Strong, Subtle or Solid in Settings, Appearance.",
     action: { label: "Open Settings", actionId: SETTINGS_ACTION_IDS.show, args: { page: "appearance" } },
   },
+  {
+    id: "results-panel-controls",
+    title: "Close and hide results",
+    body: "Hover a result tab and click its ✕ to close it, and use Clear Output on the Output tab to empty it. Hide Results, or Ctrl+J (⌘J on macOS), gives the editor the whole console. Run a statement and the results come back.",
+  },
 ];
