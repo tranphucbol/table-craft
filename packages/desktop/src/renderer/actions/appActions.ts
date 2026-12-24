@@ -311,7 +311,8 @@ export const APP_ACTIONS: readonly AnyAction[] = [
     title: "Pin Result Tab",
     category: "Console",
     icon: "pin",
-    when: (context) => context.console !== null && context.console.activeResult !== OUTPUT_TAB,
+    when: (context, args) =>
+      context.console !== null && (args?.resultId ?? context.console.activeResult) !== OUTPUT_TAB,
     run: (context, args) => {
       const id = context.activeTab?.id;
       const resultId = args?.resultId ?? context.console?.activeResult;

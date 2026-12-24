@@ -119,6 +119,7 @@ import {
 } from "@phosphor-icons/react";
 import type { ActionIcon } from "@table-craft/desktop/renderer/actions/registry.js";
 import { PreviewChangesGlyph, SubmitGlyph } from "@table-craft/desktop/renderer/ui/editGlyphs.js";
+import { ResultsPanelGlyph } from "@table-craft/desktop/renderer/ui/panelGlyphs.js";
 import { RunAllGlyph, RunGlyph, StopGlyph } from "@table-craft/desktop/renderer/ui/runGlyphs.js";
 
 /** Every glyph the app draws, in one family (Phosphor), so this file is the audit. */
@@ -298,4 +299,6 @@ export const ACTION_ICONS: Readonly<Record<ActionIcon, Icon>> = {
   tail: Broadcast,
   searchIndex: ListMagnifyingGlass,
   analyze: TextAa,
+  resultsPanel: ResultsPanelGlyph,
+  minimize: Minus,
 };

@@ -21,6 +21,7 @@ import { IMPORT_ACTIONS } from "@table-craft/desktop/renderer/actions/importActi
 import { SCRIPT_ACTIONS } from "@table-craft/desktop/renderer/actions/scriptActions.js";
 import { GRID_ACTIONS } from "@table-craft/desktop/renderer/actions/gridActions.js";
 import { GRID_HELPER_ACTIONS } from "@table-craft/desktop/renderer/actions/gridHelperActions.js";
+import { RESULT_TAB_ACTIONS } from "@table-craft/desktop/renderer/actions/resultTabActions.js";
 import { EXPLAIN_ACTIONS } from "@table-craft/desktop/renderer/actions/explainActions.js";
 import { EXPLORER_ACTIONS } from "@table-craft/desktop/renderer/actions/explorerActions.js";
 import { OBJECT_ACTIONS } from "@table-craft/desktop/renderer/actions/objectActions.js";
@@ -72,6 +73,7 @@ export const ALL_ACTIONS: readonly AnyAction[] = [
   ...DIAGRAM_ACTIONS,
   ...HISTORY_ACTIONS,
   ...EXPLAIN_ACTIONS,
+  ...RESULT_TAB_ACTIONS,
   ...SESSIONS_ACTIONS,
   ...SERVICES_ACTIONS,
   ...ROUTINE_ACTIONS,
