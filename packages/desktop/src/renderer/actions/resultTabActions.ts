@@ -74,7 +74,7 @@ export const RESULT_TAB_ACTIONS: readonly AnyAction[] = [
     id: RESULT_TAB_ACTION_IDS.clearOutput,
     title: "Clear Output",
     category: "Console",
-    icon: "delete",
+    icon: "clear",
     tabKind: "console",
     when: (context) => context.console !== null && context.console.output.length > 0,
     run: (context) => {

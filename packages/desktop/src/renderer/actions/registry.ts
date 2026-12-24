@@ -37,6 +37,7 @@ export type ActionIcon =
   | "properties"
   | "duplicate"
   | "delete"
+  | "clear"
   | "connect"
   | "disconnect"
   | "folder"
